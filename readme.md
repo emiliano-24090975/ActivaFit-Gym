@@ -113,7 +113,7 @@ Sigue estos pasos para desplegar el entorno local de desarrollo:
    DB_PASSWORD=
 
 4. Preparar columnas de contrasena y base de datos:
-   Importa `database/gym_activafit.sql` en MySQL y asegurate de que las tablas `Cliente`, `Recepcionista`, `Instructor` y `Administrador` cuenten con la columna `password` (`VARCHAR(255)`).
+   Importa `/BD_ActivaFit.sql` en MySQL y asegurate de que las tablas `Cliente`, `Recepcionista`, `Instructor` y `Administrador` cuenten con la columna `password` (`VARCHAR(255)`).
 
 5. Poblar contrasenas iniciales cifradas (si aplica):
    php artisan db:seed --class=CuentasPasswordSeeder
