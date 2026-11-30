@@ -8,51 +8,73 @@ use Carbon\Carbon;
 
 class AdminController extends Controller
 {
-    public function dashboard(Request $request)
-    {
-        $admin = session('usuario_activo');
-        if (!$admin || session('tipo') !== 'Admin') {
-            return redirect('/')->withErrors(['codigo' => 'Por favor, inicie sesión como Administrador.']);
-        }
 
-        $admin = (object) $admin;
-        
-        // Obtener el identificador del administrador desde la sesión (id_Admin)
+    private function tieneNivelMinimo(string $nivelActual, string $nivelRequerido): bool
+    {
+        $jerarquia = [
+            'Bajo'  => 1,
+            'Medio' => 2,
+            'Alto'  => 3,
+        ];
+
+        $actual = $jerarquia[$nivelActual] ?? 1;
+        $requerido = $jerarquia[$nivelRequerido] ?? 1;
+
+        return $actual >= $requerido;
+    }
+
+    private function ahoraLocal(): Carbon
+    {
+        date_default_timezone_set('America/Mexico_City');
+        Carbon::setLocale('es');
+        return Carbon::now('America/Mexico_City');
+    }
+
+    private function obtenerNivelPermiso(object $admin): string
+    {
         $idAdmin = $admin->id_Admin ?? $admin->codigo ?? $admin->id ?? null;
-        $nivelPermiso = 'Bajo'; // Valor por defecto de seguridad
+        $nivelPermiso = 'Bajo';
 
         if ($idAdmin) {
             try {
-                // Consultar directamente la tabla correcta en la BD: `administrador` con la columna `nivelPermisos`
                 $adminDb = DB::connection('mysql')->table('administrador')
                     ->where('id_Admin', $idAdmin)
                     ->orWhere('correo', $idAdmin)
                     ->first();
 
                 if ($adminDb) {
-                    // Leer la columna exacta `nivelPermisos` de tu base de datos
                     $nivelBruto = $adminDb->nivelPermisos ?? $adminDb->nivel_permiso ?? $adminDb->nivel ?? 'Bajo';
                     $nivelPermiso = ucfirst(strtolower(trim($nivelBruto)));
                 }
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 $nivelPermiso = $admin->nivelPermisos ?? $admin->nivel_permiso ?? $admin->nivel ?? 'Bajo';
             }
         }
-        
-        // Asegurar que el nivel sea válido
-        if (!in_array($nivelPermiso, ['Bajo', 'Medio', 'Alto'])) {
-            $nivelPermiso = 'Bajo';
+
+        return in_array($nivelPermiso, ['Bajo', 'Medio', 'Alto']) ? $nivelPermiso : 'Bajo';
+    }
+
+    public function dashboard(Request $request)
+    {
+        $ahora = $this->ahoraLocal();
+        $adminSession = session('usuario_activo');
+
+        if (!$adminSession || session('tipo') !== 'Admin') {
+            return redirect('/')->withErrors(['codigo' => 'Por favor, inicie sesión como Administrador.']);
         }
 
-        // 1. LIMPIEZA AUTOMÁTICA DE REGISTROS ANTIGUOS (+30 DÍAS)
-        $fechaLimitePurga = Carbon::now()->subDays(30)->format('Y-m-d H:i:s');
+        $admin = (object) $adminSession;
+        $nivelPermiso = $this->obtenerNivelPermiso($admin);
+
+        // 1. Purga automática de solicitudes > 30 días
+        $fechaLimitePurga = $ahora->copy()->subDays(30)->format('Y-m-d H:i:s');
         DB::connection('mysql')->table('SolicitudCambio')
             ->where('fecha', '<', $fechaLimitePurga)
             ->delete();
 
-        // 2. MÓDULO SOLICITUDES DE CAMBIO (Accesible para Nivel Bajo, Medio y Alto)
-        $estadoSolFiltro = $request->input('estado_sol', 'Pendiente'); 
-        $ordenSol = $request->input('orden_sol', 'fecha'); 
+        // 2. Solicitudes de cambio
+        $estadoSolFiltro = $request->input('estado_sol', 'Pendiente');
+        $ordenSol = $request->input('orden_sol', 'fecha');
         $dirSol = $request->input('dir_sol', 'desc');
 
         $solicitudesQuery = DB::connection('mysql')->table('SolicitudCambio')
@@ -73,81 +95,88 @@ class AdminController extends Controller
         }
 
         $solicitudes = $solicitudesQuery->get();
-
         foreach ($solicitudes as $sol) {
-            $sol->vigente = Carbon::parse($sol->fecha)->greaterThanOrEqualTo(Carbon::today());
+            $sol->vigente = Carbon::parse($sol->fecha, 'America/Mexico_City')->greaterThanOrEqualTo($ahora->copy()->startOfDay());
         }
 
-        // 3. MÓDULO PERSONAL (Restringido estrictamente a Nivel Medio y Alto)
-        $filtroPersonal = $request->input('tipo_personal', 'Recepcionista');
+        // 3. Personal (Medio y Alto)
         $recepcionistas = [];
-        $instructores = [];
+        $instructores = DB::connection('mysql')->table('Instructor')->orderBy('nombre', 'asc')->get();
 
         if (in_array($nivelPermiso, ['Medio', 'Alto'])) {
             $recepcionistas = DB::connection('mysql')->table('Recepcionista')->get();
-            $instructores = DB::connection('mysql')->table('Instructor')->get();
         }
 
-        // 4. MÓDULO REPORTE FINANCIERO (Restringido estrictamente a Nivel Alto)
-        $pagos = [];
-        $totalRecaudado = 0;
-        $semestreFiltro = $request->input('semestre', '1'); 
-        $anioFiltro = $request->input('anio', date('Y'));
-        
-        $ordenPor = $request->input('orden_por', 'id_Cliente'); 
-        $ordenDireccion = $request->input('direccion', 'asc'); 
+        // 4. Membresías (RF-25 y RF-26) y Clases (RF-27 y RF-28)
+        $membresias = DB::connection('mysql')->table('Membresia')
+            ->orderBy('id_Membresia', 'asc')
+            ->get();
 
-        $aniosDisponibles = [date('Y')];
+        $clasesCatalogo = DB::connection('mysql')->table('Clase')
+            ->leftJoin('Instructor', 'Clase.id_Instructor', '=', 'Instructor.id_Instructor')
+            ->select('Clase.*', DB::raw("COALESCE(Instructor.nombre, Clase.id_Instructor) as nombre_instructor"))
+            ->orderBy('Clase.id_Clase', 'asc')
+            ->get();
 
-        if ($nivelPermiso === 'Alto') {
-            $rawFechas = DB::connection('mysql')->table('Cliente')->pluck('fecha_vencimiento');
-            $yearsSet = [(int)date('Y'), 2027];
-            foreach ($rawFechas as $fVenc) {
-                if ($fVenc) {
-                    $y = (int)Carbon::parse($fVenc)->year;
-                    $yearsSet[] = $y;
-                    $yearsSet[] = $y - 1;
-                }
-            }
-            $aniosDisponibles = array_unique($yearsSet);
-            rsort($aniosDisponibles);
+        // 5. RF-33: Reporte de asistencia por periodo
+        $fechaInicioRep = $request->input('fecha_inicio', $ahora->copy()->startOfMonth()->format('Y-m-d'));
+        $fechaFinRep = $request->input('fecha_fin', $ahora->format('Y-m-d'));
+        $claseFiltroRep = $request->input('clase_reporte', '');
 
-            $mesInicio = ($semestreFiltro == '1') ? 1 : 7;
-            $mesFin = ($semestreFiltro == '1') ? 6 : 12;
+        $asistenciasQuery = DB::connection('mysql')->table('Asistencia')
+            ->leftJoin('Cliente', 'Asistencia.id_Cliente', '=', 'Cliente.id_Cliente')
+            ->leftJoin('Clase', 'Asistencia.id_Clase', '=', 'Clase.id_Clase')
+            ->select(
+                'Asistencia.*',
+                DB::raw("COALESCE(Cliente.nombre, Asistencia.id_Cliente) as nombre_cliente"),
+                DB::raw("COALESCE(Clase.nombre, Asistencia.id_Clase) as nombre_clase")
+            )
+            ->whereBetween('Asistencia.fecha_asistencia', [$fechaInicioRep, $fechaFinRep])
+            ->orderBy('Asistencia.fecha_asistencia', 'desc')
+            ->orderBy('Asistencia.hora_registro', 'desc');
 
-            $fechaInicioSemestre = Carbon::createFromDate($anioFiltro, $mesInicio, 1)->startOfDay();
-            $fechaFinSemestre = Carbon::createFromDate($anioFiltro, $mesFin, 1)->endOfMonth()->endOfDay();
-
-            $pagosCrudos = DB::connection('mysql')->table('Cliente')
-                ->join('Membresia', 'Cliente.id_Membresia', '=', 'Membresia.id_Membresia')
-                ->select(
-                    'Cliente.id_Cliente',
-                    'Cliente.nombre as nombre_cliente',
-                    'Membresia.nombre_plan',
-                    'Membresia.duracion_dias',
-                    'Membresia.costo',
-                    'Cliente.fecha_vencimiento'
-                )
-                ->get();
-
-            foreach ($pagosCrudos as $p) {
-                $duracionDias = $p->duracion_dias ?? 30;
-                $fechaContratacion = Carbon::parse($p->fecha_vencimiento)->subDays($duracionDias);
-
-                if ($fechaContratacion->between($fechaInicioSemestre, $fechaFinSemestre)) {
-                    $p->fecha_contratacion = $fechaContratacion->format('Y-m-d');
-                    $pagos[] = $p;
-                    $totalRecaudado += $p->costo;
-                }
-            }
-
-            $pagosCollection = collect($pagos);
-            if ($ordenDireccion === 'desc') {
-                $pagos = $pagosCollection->sortByDesc($ordenPor)->values()->all();
-            } else {
-                $pagos = $pagosCollection->sortBy($ordenPor)->values()->all();
-            }
+        if (!empty($claseFiltroRep)) {
+            $asistenciasQuery->where('Asistencia.id_Clase', $claseFiltroRep);
         }
+
+        $reporteAsistencias = $asistenciasQuery->get();
+
+        // 6. RF-34: Reporte de ocupación de clases
+        $reporteOcupacion = DB::connection('mysql')->table('Clase')
+            ->leftJoin('Instructor', 'Clase.id_Instructor', '=', 'Instructor.id_Instructor')
+            ->leftJoin('Inscripcion_Clase', function ($join) {
+                $join->on('Clase.id_Clase', '=', 'Inscripcion_Clase.id_Clase')
+                     ->where('Inscripcion_Clase.estado', '!=', 'Cancelada');
+            })
+            ->select(
+                'Clase.id_Clase',
+                'Clase.nombre',
+                'Clase.horario',
+                'Clase.dias_semana',
+                'Clase.salon',
+                'Clase.cupo_maximo',
+                DB::raw("COALESCE(Instructor.nombre, Clase.id_Instructor) as nombre_instructor"),
+                DB::raw("COUNT(Inscripcion_Clase.id_Reserva) as inscritos_actuales")
+            )
+            ->groupBy(
+                'Clase.id_Clase',
+                'Clase.nombre',
+                'Clase.horario',
+                'Clase.dias_semana',
+                'Clase.salon',
+                'Clase.cupo_maximo',
+                'Instructor.nombre',
+                'Clase.id_Instructor'
+            )
+            ->orderBy('Clase.id_Clase', 'asc')
+            ->get()
+            ->map(function ($row) {
+                $cupo = max((int) $row->cupo_maximo, 1);
+                $inscritos = (int) $row->inscritos_actuales;
+                $row->porcentaje_ocupacion = round(($inscritos / $cupo) * 100, 1);
+                $row->esta_llena = $inscritos >= (int) $row->cupo_maximo;
+                return $row;
+            });
 
         $tabActiva = $request->input('tab_activa', 'solicitudes');
 
@@ -155,117 +184,170 @@ class AdminController extends Controller
             'admin',
             'nivelPermiso',
             'solicitudes',
-            'filtroPersonal',
-            'recepcionistas',
-            'instructores',
-            'pagos',
-            'totalRecaudado',
-            'semestreFiltro',
-            'anioFiltro',
-            'aniosDisponibles',
-            'ordenPor',
-            'ordenDireccion',
+            'estadoSolFiltro',
             'ordenSol',
             'dirSol',
-            'estadoSolFiltro',
+            'recepcionistas',
+            'instructores',
+            'membresias',
+            'clasesCatalogo',
+            'fechaInicioRep',
+            'fechaFinRep',
+            'claseFiltroRep',
+            'reporteAsistencias',
+            'reporteOcupacion',
             'tabActiva'
         ));
     }
 
-    public function responderSolicitud(Request $request)
+    // RF-25: Registrar un tipo de membresía (Solo Nivel Bajo)
+    public function registrarMembresia(Request $request)
     {
-        $admin = session('usuario_activo');
-        if (!$admin) {
-            return redirect('/');
-        }
-        
-        $idSolicitud = $request->input('id_solicitud');
-        $nuevoEstado = $request->input('estado'); 
-
-        $solicitud = DB::connection('mysql')->table('SolicitudCambio')
-            ->where('idSolicitudCambio', $idSolicitud)
-            ->first();
-
-        if (!$solicitud) {
-            return back()->withErrors(['msg' => 'Solicitud no encontrada.']);
+        $admin = (object) (session('usuario_activo') ?? []);
+        if ($this->obtenerNivelPermiso($admin) !== 'Bajo') {
+            return back()->withErrors(['permiso' => 'RF-25 está restringido al administrador de nivel Bajo.']);
         }
 
-        if (Carbon::parse($solicitud->fecha)->lt(Carbon::today())) {
-            return back()->withErrors(['msg' => 'No es posible modificar esta solicitud porque su fecha ya expiró.']);
+        $request->validate([
+            'nombre_plan' => 'required|string|max:80',
+            'costo' => 'required|numeric|min:0.01',
+            'duracion_dias' => 'required|integer|min:1|max:3650',
+        ]);
+
+        $ultima = DB::connection('mysql')->table('Membresia')->orderBy('id_Membresia', 'desc')->first();
+        $num = 1;
+        if ($ultima && preg_match('/(\d+)$/', (string) $ultima->id_Membresia, $m)) {
+            $num = ((int) $m[1]) + 1;
         }
+        $nuevoId = 'MEM-' . str_pad($num, 4, '0', STR_PAD_LEFT);
 
-        DB::connection('mysql')->table('SolicitudCambio')
-            ->where('idSolicitudCambio', $idSolicitud)
-            ->update(['estado' => $nuevoEstado]);
+        DB::connection('mysql')->table('Membresia')->insert([
+            'id_Membresia' => $nuevoId,
+            'nombre_plan' => trim($request->input('nombre_plan')),
+            'costo' => $request->input('costo'),
+            'duracion_dias' => $request->input('duracion_dias'),
+        ]);
 
-        return back()->with('success', "¡Solicitud {$idSolicitud} marcada como {$nuevoEstado}!");
+        return redirect()->route('admin.dashboard', ['tab_activa' => 'gestion-config'])
+            ->with('success', "Membresía {$nuevoId} registrada correctamente.");
     }
 
-    public function descargarReporteExcel(Request $request)
+    // RF-26: Modificar un tipo de membresía (Solo Nivel Bajo)
+    public function modificarMembresia(Request $request)
     {
-        $admin = session('usuario_activo');
-        if (!$admin) {
-            return redirect('/');
+        $admin = (object) (session('usuario_activo') ?? []);
+        if ($this->obtenerNivelPermiso($admin) !== 'Bajo') {
+            return back()->withErrors(['permiso' => 'RF-26 está restringido al administrador de nivel Bajo.']);
         }
 
-        $adminObj = (object) $admin;
-        $idAdmin = $adminObj->id_Admin ?? null;
-        
-        $nivel = 'Bajo';
-        if ($idAdmin) {
-            $dbAdmin = DB::connection('mysql')->table('administrador')->where('id_Admin', $idAdmin)->first();
-            $nivel = $dbAdmin->nivelPermisos ?? 'Bajo';
+        $request->validate([
+            'id_Membresia' => 'required|string',
+            'nombre_plan' => 'required|string|max:80',
+            'costo' => 'required|numeric|min:0.01',
+            'duracion_dias' => 'required|integer|min:1|max:3650',
+        ]);
+
+        $existe = DB::connection('mysql')->table('Membresia')
+            ->where('id_Membresia', $request->input('id_Membresia'))
+            ->exists();
+
+        if (!$existe) {
+            return back()->withErrors(['membresia' => 'La membresía seleccionada no existe.']);
         }
 
-        if ($nivel !== 'Alto') {
-            return redirect('/admin')->withErrors(['msg' => 'Acceso denegado. Se requiere Nivel de Permiso Alto para exportar reportes.']);
-        }
-
-        $semestre = $request->input('semestre', '1');
-        $anio = $request->input('anio', date('Y'));
-
-        $mesInicio = ($semestre == '1') ? 1 : 7;
-        $mesFin = ($semestre == '1') ? 6 : 12;
-        $fechaInicioSemestre = Carbon::createFromDate($anio, $mesInicio, 1)->startOfDay();
-        $fechaFinSemestre = Carbon::createFromDate($anio, $mesFin, 1)->endOfMonth()->endOfDay();
-
-        $pagosCrudos = DB::connection('mysql')->table('Cliente')
-            ->join('Membresia', 'Cliente.id_Membresia', '=', 'Membresia.id_Membresia')
-            ->select('Cliente.id_Cliente', 'Cliente.nombre', 'Membresia.nombre_plan', 'Membresia.duracion_dias', 'Membresia.costo', 'Cliente.fecha_vencimiento')
-            ->get();
-
-        $pagos = [];
-        foreach ($pagosCrudos as $p) {
-            $duracion = $p->duracion_dias ?? 30;
-            $fContratacion = Carbon::parse($p->fecha_vencimiento)->subDays($duracion);
-            if ($fContratacion->between($fechaInicioSemestre, $fechaFinSemestre)) {
-                $p->fecha_contratacion = $fContratacion->format('Y-m-d');
-                $pagos[] = $p;
-            }
-        }
-
-        $filename = "Reporte_Pagos_ActivaFit_{$anio}_S{$semestre}.csv";
-
-        header('Content-Type: text/csv; charset=utf-8');
-        header("Content-Disposition: attachment; filename=\"{$filename}\"");
-
-        $output = fopen('php://output', 'w');
-        fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
-        
-        fputcsv($output, ['ID Cliente', 'Nombre Cliente', 'Membresia', 'Monto ($ MXN)', 'Fecha Contratacion', 'Fecha Vencimiento']);
-
-        foreach ($pagos as $p) {
-            fputcsv($output, [
-                $p->id_Cliente,
-                $p->nombre,
-                $p->nombre_plan,
-                '$' . number_format($p->costo, 2),
-                $p->fecha_contratacion,
-                $p->fecha_vencimiento
+        DB::connection('mysql')->table('Membresia')
+            ->where('id_Membresia', $request->input('id_Membresia'))
+            ->update([
+                'nombre_plan' => trim($request->input('nombre_plan')),
+                'costo' => $request->input('costo'),
+                'duracion_dias' => $request->input('duracion_dias'),
             ]);
+
+        return redirect()->route('admin.dashboard', ['tab_activa' => 'gestion-config'])
+            ->with('success', "Membresía {$request->input('id_Membresia')} actualizada.");
+    }
+
+    // RF-27: Registrar una clase con su horario, lugar, capacidad e instructor (Solo Nivel Medio)
+    public function registrarClase(Request $request)
+    {
+        $admin = (object) (session('usuario_activo') ?? []);
+        if ($this->obtenerNivelPermiso($admin) !== 'Medio') {
+            return back()->withErrors(['permiso' => 'RF-27 está restringido al administrador de nivel Medio.']);
         }
 
-        fclose($output);
-        exit;
+        $request->validate([
+            'nombre' => 'required|string|max:100',
+            'horario' => 'required|string|max:40',
+            'dias_semana' => 'required|string|max:80',
+            'salon' => 'required|string|max:60',
+            'cupo_maximo' => 'required|integer|min:1|max:500',
+            'id_Instructor' => 'required|string',
+        ]);
+
+        $instructorExiste = DB::connection('mysql')->table('Instructor')
+            ->where('id_Instructor', $request->input('id_Instructor'))
+            ->exists();
+
+        if (!$instructorExiste) {
+            return back()->withErrors(['clase' => 'El instructor seleccionado no existe.']);
+        }
+
+        $ultima = DB::connection('mysql')->table('Clase')->orderBy('id_Clase', 'desc')->first();
+        $num = 1;
+        if ($ultima && preg_match('/(\d+)$/', (string) $ultima->id_Clase, $m)) {
+            $num = ((int) $m[1]) + 1;
+        }
+        $nuevoId = 'CLS-' . str_pad($num, 4, '0', STR_PAD_LEFT);
+
+        DB::connection('mysql')->table('Clase')->insert([
+            'id_Clase' => $nuevoId,
+            'nombre' => trim($request->input('nombre')),
+            'horario' => trim($request->input('horario')),
+            'dias_semana' => trim($request->input('dias_semana')),
+            'salon' => trim($request->input('salon')),
+            'cupo_maximo' => $request->input('cupo_maximo'),
+            'id_Instructor' => $request->input('id_Instructor'),
+        ]);
+
+        return redirect()->route('admin.dashboard', ['tab_activa' => 'gestion-config'])
+            ->with('success', "Clase {$nuevoId} registrada correctamente.");
+    }
+
+    // RF-28: Modificar el horario de una clase (Solo Nivel Alto)
+    public function modificarHorarioClase(Request $request)
+    {
+        $admin = (object) (session('usuario_activo') ?? []);
+        if ($this->obtenerNivelPermiso($admin) !== 'Alto') {
+            return back()->withErrors(['permiso' => 'RF-28 está restringido al administrador de nivel Alto.']);
+        }
+
+        $request->validate([
+            'id_Clase' => 'required|string',
+            'horario' => 'required|string|max:40',
+            'dias_semana' => 'nullable|string|max:80',
+        ]);
+
+        $clase = DB::connection('mysql')->table('Clase')
+            ->where('id_Clase', $request->input('id_Clase'))
+            ->first();
+
+        if (!$clase) {
+            return back()->withErrors(['clase' => 'La clase seleccionada no existe.']);
+        }
+
+        $datosUpdate = [
+            'horario' => trim($request->input('horario')),
+        ];
+
+        if ($request->filled('dias_semana')) {
+            $datosUpdate['dias_semana'] = trim($request->input('dias_semana'));
+        }
+
+        DB::connection('mysql')->table('Clase')
+            ->where('id_Clase', $clase->id_Clase)
+            ->update($datosUpdate);
+
+        return redirect()->route('admin.dashboard', ['tab_activa' => 'gestion-config'])
+            ->with('success', "Horario de la clase {$clase->id_Clase} actualizado.");
     }
 }

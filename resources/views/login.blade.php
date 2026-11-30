@@ -12,6 +12,12 @@
         <div class="titulo">
             <h1> ¡Bienvenido a ActivaFit! </h1> Por favor, ingrese sus datos para continuar
         </div>
+
+        @if($errors->any())
+            <div style="background: #fce8e6; color: #c5221f; padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-weight: bold; font-size: 13px;">
+                ⚠️ {{ $errors->first() }}
+            </div>
+        @endif
         
         <!-- El formulario apunta a la ruta de validación por POST -->
         <form action="{{ route('login.verificar') }}" method="POST">
@@ -21,21 +27,25 @@
                 <div> 
                     <label for="idSelUsuario"> Seleccione el tipo de usuario </label>
                     <select name="tipo_usuario" id="idSelUsuario">
-                        <option value="Cliente"> Cliente </option>
-                        <option value="Recepcionista"> Recepcionista </option>
-                        <option value="Instructor"> Instructor </option>
-                        <option value="Admin"> Administrador </option>
+                        <option value="Cliente" {{ old('tipo_usuario') == 'Cliente' ? 'selected' : '' }}> Cliente </option>
+                        <option value="Recepcionista" {{ old('tipo_usuario') == 'Recepcionista' ? 'selected' : '' }}> Recepcionista </option>
+                        <option value="Instructor" {{ old('tipo_usuario') == 'Instructor' ? 'selected' : '' }}> Instructor </option>
+                        <option value="Admin" {{ old('tipo_usuario') == 'Admin' ? 'selected' : '' }}> Administrador </option>
                     </select> 
                 </div> <br>
                 
                 <div> 
                     <label for="idCodigo"> Coloque su código: </label>
-                    <input type="text" name="codigo" id="idCodigo" required> 
+                    <input type="text" name="codigo" id="idCodigo" value="{{ old('codigo') }}" required> 
+                </div> <br>
+
+                <div>
+                    <label for="idPassword"> Coloque su contraseña: </label>
+                    <input type="password" name="password" id="idPassword" required>
                 </div> <br>
             </div>
 
             <div class="empezar">
-                <!-- Cambiamos el input button por un submit para que envíe el formulario -->
                 <button type="submit" class="Boton">Iniciar</button>
             </div>
         </form>

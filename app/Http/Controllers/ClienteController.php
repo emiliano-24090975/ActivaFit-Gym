@@ -8,12 +8,15 @@ use Carbon\Carbon;
 
 class ClienteController extends Controller
 {
+    
     public function dashboard(Request $request)
     {
         $cliente = session('usuario_activo');
         if (!$cliente) {
             return redirect('/')->withErrors(['codigo' => 'Por favor, inicie sesión primero.']);
         }
+
+
 
         $cliente = (object) $cliente;
         $idCliente = $cliente->id_Cliente ?? $cliente->id_cliente ?? $cliente->id ?? null;
@@ -119,6 +122,62 @@ class ClienteController extends Controller
         $instructores = DB::connection('mysql')->table('Instructor')->get();
         $tabActiva = $request->input('tab_activa', 'catalogo');
 
+        // --- RF-18: Vigencia de membresía del cliente ---
+        $fechaVencimientoRaw = $cliente->fecha_vencimiento
+            ?? $cliente->vencimiento_membresia
+            ?? $cliente->fecha_fin
+            ?? null;
+
+        $membresiaInfo = [
+            'tipo' => $cliente->membresia ?? $cliente->tipo_membresia ?? 'Estándar',
+            'fecha_vencimiento' => $fechaVencimientoRaw,
+            'estado' => 'Sin fecha registrada',
+            'dias_restantes' => null,
+            'vigente' => false,
+        ];
+
+        if ($fechaVencimientoRaw) {
+            $hoy = Carbon::today();
+            $vence = Carbon::parse($fechaVencimientoRaw)->startOfDay();
+            $diffDias = $hoy->diffInDays($vence, false); // negativo si ya venció
+
+            $membresiaInfo['fecha_vencimiento'] = $vence->format('Y-m-d');
+            $membresiaInfo['dias_restantes'] = $diffDias;
+
+            if ($diffDias < 0) {
+                $membresiaInfo['estado'] = 'Vencida';
+                $membresiaInfo['vigente'] = false;
+            } elseif ($diffDias <= 7) {
+                $membresiaInfo['estado'] = 'Por vencer';
+                $membresiaInfo['vigente'] = true;
+            } else {
+                $membresiaInfo['estado'] = 'Vigente';
+                $membresiaInfo['vigente'] = true;
+            }
+        }
+
+        // --- RF-17: Notificaciones de cambios aprobados en clases de interés del cliente ---
+        $idsClasesInteres = collect($misInscripciones)->pluck('id_Clase')->filter()->unique()->values();
+
+        $notificacionesCambios = collect();
+        if ($idsClasesInteres->isNotEmpty()) {
+            $notificacionesCambios = DB::connection('mysql')->table('SolicitudCambio')
+                ->join('clase', 'SolicitudCambio.id_Clase', '=', 'clase.id_Clase')
+                ->whereIn('SolicitudCambio.id_Clase', $idsClasesInteres)
+                ->where('SolicitudCambio.estado', 'Aprobada')
+                ->select(
+                    'SolicitudCambio.idSolicitudCambio',
+                    'SolicitudCambio.id_Clase',
+                    'SolicitudCambio.motivo',
+                    'SolicitudCambio.fecha',
+                    'clase.nombre as nombre_clase',
+                    'clase.horario as horario_actual',
+                    'clase.dias_semana'
+                )
+                ->orderBy('SolicitudCambio.fecha', 'desc')
+                ->get();
+        }
+
         return view('cliente.dashboard', compact(
             'cliente', 
             'clases', 
@@ -127,12 +186,21 @@ class ClienteController extends Controller
             'fechaFiltro', 
             'asesorias', 
             'instructores', 
-            'tabActiva'
+            'tabActiva',
+            'membresiaInfo',
+            'notificacionesCambios'
         ));
     }
 
     public function reservarClase(Request $request)
     {
+
+        if (!($membresiaInfo['vigente'] ?? false)) {
+            return back()->withErrors([
+                'membresia' => 'Tu membresía está vencida. Pasa a pagar a recepción para reactivar tu cuenta.'
+            ]);
+        }
+
         $cliente = session('usuario_activo');
         if (!$cliente) {
             return redirect('/');
@@ -178,6 +246,13 @@ class ClienteController extends Controller
 
     public function cancelarReserva(Request $request)
     {
+
+        if (!($membresiaInfo['vigente'] ?? false)) {
+            return back()->withErrors([
+                'membresia' => 'Tu membresía está vencida. Pasa a pagar a recepción para reactivar tu cuenta.'
+            ]);
+        }
+
         $idReserva = $request->input('id_reserva');
 
         DB::connection('mysql')
@@ -191,6 +266,13 @@ class ClienteController extends Controller
     // Registrar una nueva asesoría solicitada por el cliente
     public function registrarAsesoria(Request $request)
     {
+
+        if (!($membresiaInfo['vigente'] ?? false)) {
+            return back()->withErrors([
+                'membresia' => 'Tu membresía está vencida. Pasa a pagar a recepción para reactivar tu cuenta.'
+            ]);
+        }
+
         $cliente = session('usuario_activo');
         if (!$cliente) {
             return redirect('/');

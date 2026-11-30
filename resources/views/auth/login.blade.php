@@ -57,7 +57,7 @@
         }
     </style>
 </head>
-<body>
+<body class="body-portada">
 
     <div class="login-card">
         <div style="text-align: center; margin-bottom: 25px;">
@@ -78,17 +78,22 @@
             <div class="form-group">
                 <label style="font-size: 13px; font-weight: bold; display: block; margin-bottom: 5px;">TIPO DE USUARIO</label>
                 <select name="tipo" class="form-control" required>
-                    <option value="" disabled selected>Seleccione su rol...</option>
-                    <option value="Cliente">Cliente</option>
-                    <option value="Recepcionista">Recepcionista</option>
-                    <option value="Instructor">Instructor</option>
-                    <option value="Admin">Administrador</option>
+                    <option value="" disabled {{ old('tipo') ? '' : 'selected' }}>Seleccione su rol...</option>
+                    <option value="Cliente" {{ old('tipo') == 'Cliente' ? 'selected' : '' }}>Cliente</option>
+                    <option value="Recepcionista" {{ old('tipo') == 'Recepcionista' ? 'selected' : '' }}>Recepcionista</option>
+                    <option value="Instructor" {{ old('tipo') == 'Instructor' ? 'selected' : '' }}>Instructor</option>
+                    <option value="Admin" {{ old('tipo') == 'Admin' ? 'selected' : '' }}>Administrador</option>
                 </select>
             </div>
 
             <div class="form-group">
                 <label style="font-size: 13px; font-weight: bold; display: block; margin-bottom: 5px;">CÓDIGO DE ACCESO</label>
-                <input type="text" name="codigo" required placeholder="Ej. CLI-0001 o REP-01" class="form-control" autocomplete="off">
+                <input type="text" name="codigo" value="{{ old('codigo') }}" required placeholder="Ej. CLI-0001 o REP-01" class="form-control" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label style="font-size: 13px; font-weight: bold; display: block; margin-bottom: 5px;">CONTRASEÑA</label>
+                <input type="password" name="password" required placeholder="Ingrese su contraseña" class="form-control">
             </div>
 
             <button type="submit" class="btn-submit">INGRESAR AL SISTEMA</button>

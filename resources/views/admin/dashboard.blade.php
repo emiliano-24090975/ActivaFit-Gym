@@ -6,7 +6,6 @@
     <title>ActivaFit - Módulo Administrador</title>
     <link rel="stylesheet" href="{{ asset('css/estilos1.css') }}">
     <style>
-        /* Fondo fijo profesional para evitar bugs de repetición o espacios negros */
         body { 
             background-color: #1a1a1a; 
             background-attachment: fixed;
@@ -14,7 +13,7 @@
             background-position: center;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
             margin: 0; 
-            padding: 100px 20px; /* Margen superior e inferior de 200px como solicitaste */
+            padding: 100px 20px;
         }
         
         .main-container { 
@@ -26,7 +25,7 @@
             box-shadow: 0 10px 30px rgba(0,0,0,0.4); 
         }
 
-        .tab-btn { background: #e2e8f0; border: none; padding: 10px 20px; font-weight: bold; border-radius: 6px; cursor: pointer; }
+        .tab-btn { background: #e2e8f0; border: none; padding: 10px 18px; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 13px; }
         .tab-btn.active { background: #1a2b4c; color: white; }
         .tab-btn.disabled { background: #e2e8f0; color: #a0aec0; cursor: not-allowed; }
 
@@ -41,19 +40,24 @@
             min-width: 310px; max-width: 310px; flex: 0 0 auto; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 3px 8px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;
         }
         .form-control {
-            width: 100%; padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; box-sizing: border-box; font-size: 14px;
+            width: 100%; padding: 9px 10px; border: 1px solid #cbd5e0; border-radius: 6px; box-sizing: border-box; font-size: 13px;
         }
         .badge-permiso {
             font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: bold; text-transform: uppercase;
         }
+        .sub-box {
+            background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; margin-top: 16px;
+        }
+        .sub-title {
+            margin: 0 0 12px 0; color: #1a2b4c; font-size: 15px; border-left: 4px solid #ff7f00; padding-left: 10px;
+        }
 
-        /* Contenedor con scroll interno para tablas grandes para evitar que colapse la pantalla */
         .table-scroll-container {
-            max-height: 420px;
+            max-height: 360px;
             overflow-y: auto;
             border: 1px solid #e2e8f0;
             border-radius: 6px;
-            margin-top: 15px;
+            margin-top: 12px;
         }
         .table-scroll-container table {
             width: 100%;
@@ -69,16 +73,16 @@
             color: white;
             z-index: 10;
         }
-        .table-scroll-container th {
-            padding: 12px;
-        }
-        .table-scroll-container td {
-            padding: 10px;
-            border-bottom: 1px solid #e2e8f0;
-        }
+        .table-scroll-container th { padding: 11px 12px; }
+        .table-scroll-container td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
     </style>
 </head>
-<body>
+<body class="body-portada">
+
+    @php
+        $rangos = ['Bajo' => 1, 'Medio' => 2, 'Alto' => 3];
+        $rangoActual = $rangos[$nivelPermiso] ?? 1;
+    @endphp
 
     <div class="main-container">
         @if(session('success'))
@@ -118,34 +122,33 @@
             </div>
         </div>
 
-        <!-- Pestañas según Niveles de Permiso -->
+        <!-- Pestañas según Niveles de Permiso (Jerarquía acumulativa: Bajo <= Medio <= Alto) -->
         <div style="margin-top: 25px; display: flex; gap: 10px; flex-wrap: wrap;">
-            <button class="tab-btn active" onclick="cambiarPestana('solicitudes', this)">📝 Solicitudes de Cambio</button>
+            <button type="button" class="tab-btn active" onclick="cambiarPestana('solicitudes', this)">📝 Solicitudes de Cambio</button>
             
-            @if(in_array($nivelPermiso, ['Medio', 'Alto']))
-                <button class="tab-btn" onclick="cambiarPestana('personal', this)">👥 Directivo / Personal</button>
+            @if($rangoActual >= 2)
+                <button type="button" class="tab-btn" onclick="cambiarPestana('personal', this)">👥 Directivo / Personal</button>
             @else
-                <button class="tab-btn disabled" title="Requiere Permiso Nivel Medio o Alto">🔒 Directivo / Personal</button>
+                <button type="button" class="tab-btn disabled" title="Requiere Permiso Nivel Medio o Alto">🔒 Directivo / Personal</button>
             @endif
 
-            @if($nivelPermiso == 'Alto')
-                <button class="tab-btn" onclick="cambiarPestana('reportes', this)">📊 Reporte de Pagos / Inscripciones</button>
-            @else
-                <button class="tab-btn disabled" title="Requiere Permiso Nivel Alto">🔒 Reporte de Pagos</button>
+            <button type="button" class="tab-btn" onclick="cambiarPestana('gestion-config', this)">⚙️ Membresías y Clases</button>
+
+            @if($rangoActual >= 1)
+                <button type="button" class="tab-btn" onclick="cambiarPestana('reportes-operativos', this)">📈 Reportes Operativos</button>
             @endif
         </div>
 
-        <!-- SECCIÓN 1: SOLICITUDES DE CAMBIO (Bandeja Pendientes / Procesadas + Purga +30 Días) -->
+        <!-- SECCIÓN 1: SOLICITUDES DE CAMBIO -->
         <div id="seccion-solicitudes" class="seccion-panel" style="margin-top: 20px;">
             <div style="background: white; padding: 25px; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 3px 8px rgba(0,0,0,0.04);">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; border-bottom: 2px solid #ff7f00; padding-bottom: 8px;">
                     <h3 style="margin: 0; color: #1a2b4c;">Solicitudes Enviadas por Instructores</h3>
                     <span style="font-size: 11px; color: #718096; background: #edf2f7; padding: 4px 10px; border-radius: 12px; font-weight: bold;">
-                        🧹 Autodepuración: Registros > 30 días se eliminan de la BD
+                        🧹 Autodepuración: Registros &gt; 30 días se eliminan de la BD
                     </span>
                 </div>
                 
-                <!-- Formulario de Filtros para Solicitudes -->
                 <form method="GET" action="{{ route('admin.dashboard') }}" style="margin-top: 15px; background: #f8fafc; padding: 15px; border-radius: 6px; border: 1px solid #e2e8f0; display: flex; gap: 15px; flex-wrap: wrap; align-items: center;">
                     <input type="hidden" name="tab_activa" value="solicitudes">
 
@@ -217,7 +220,7 @@
                                                 </form>
                                                 <form action="{{ route('admin.responder_solicitud') }}" method="POST">
                                                     @csrf
-                                                    <input type="hidden" name="id_solicitud" value="{{ $sol->idSolicitudCambio }}">
+                                                    <input type="hidden" name="id_solicitud" value="{{ $sol->id_solicitud ?? $sol->idSolicitudCambio }}">
                                                     <input type="hidden" name="estado" value="Rechazada">
                                                     <button type="submit" style="background: #dc3545; color: white; border: none; padding: 5px 10px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 11px;">Rechazar</button>
                                                 </form>
@@ -240,19 +243,18 @@
             </div>
         </div>
 
-        <!-- SECCIÓN 2: DIRECTORIO DE PERSONAL (Medio, Alto) -->
-        @if(in_array($nivelPermiso, ['Medio', 'Alto']))
+        <!-- SECCIÓN 2: DIRECTORIO DE PERSONAL (Medio y Alto) -->
+        @if($rangoActual >= 2)
             <div id="seccion-personal" class="seccion-panel" style="margin-top: 20px; display: none;">
                 <div style="background: white; padding: 25px; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 3px 8px rgba(0,0,0,0.04);">
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ff7f00; padding-bottom: 8px;">
                         <h3 style="margin: 0; color: #1a2b4c;">Directorio de Personal del Gimnasio</h3>
                         <div>
-                            <button class="tab-btn active" id="btn-rec" onclick="mostrarPersonal('recepcionistas', this)">Recepcionistas</button>
-                            <button class="tab-btn" id="btn-ins" onclick="mostrarPersonal('instructores', this)">Instructores</button>
+                            <button type="button" class="tab-btn active" id="btn-rec" onclick="mostrarPersonal('recepcionistas', this)">Recepcionistas</button>
+                            <button type="button" class="tab-btn" id="btn-ins" onclick="mostrarPersonal('instructores', this)">Instructores</button>
                         </div>
                     </div>
 
-                    <!-- TABLA RECEPCIONISTAS -->
                     <div id="div-recepcionistas" style="margin-top: 20px;">
                         <h4 style="color: #4a5568; margin-bottom: 10px;">📋 Personal de Recepción Registrado</h4>
                         <div class="slider-horizontal">
@@ -272,7 +274,6 @@
                         </div>
                     </div>
 
-                    <!-- TABLA INSTRUCTORES -->
                     <div id="div-instructores" style="margin-top: 20px; display: none;">
                         <h4 style="color: #4a5568; margin-bottom: 10px;">💪 Equipo de Instructores Registrados</h4>
                         <div class="slider-horizontal">
@@ -295,104 +296,308 @@
             </div>
         @endif
 
-        <!-- SECCIÓN 3: REPORTE DE PAGOS E INSCRIPCIONES (Solo Alto) -->
-        @if($nivelPermiso == 'Alto')
-            <div id="seccion-reportes" class="seccion-panel" style="margin-top: 20px; display: none;">
-                <div style="background: white; padding: 25px; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 3px 8px rgba(0,0,0,0.04);">
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; border-bottom: 2px solid #ff7f00; padding-bottom: 12px;">
-                        <div>
-                            <h3 style="margin: 0; color: #1a2b4c;">📊 Reporte Financiero de Pagos e Inscripciones</h3>
-                            <p style="margin: 4px 0 0 0; font-size: 13px; color: #718096;">Consulta de recaudación por periodos semestrales y exportación a Excel.</p>
+        <!-- SECCIÓN 3: MEMBRESÍAS Y CLASES (RF-25, RF-26, RF-27, RF-28) -->
+        <div id="seccion-gestion-config" class="seccion-panel" style="margin-top: 20px; display: none;">
+            <div style="background: white; padding: 25px; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 3px 8px rgba(0,0,0,0.04);">
+                <h3 style="margin: 0 0 8px 0; color: #1a2b4c; border-bottom: 2px solid #ff7f00; padding-bottom: 8px;">
+                    ⚙️ Membresías y Clases
+                </h3>
+
+                <!-- RF-25: Registrar tipo de membresía (Mínimo Nivel Bajo -> todos) -->
+                @if($rangoActual >= 1)
+                    <div class="sub-box">
+                        <h4 class="sub-title">Registrar Tipo de Membresía</h4>
+                        <form action="{{ route('admin.registrar_membresia') }}" method="POST" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end;">
+                            @csrf
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">NOMBRE DEL PLAN</label>
+                                <input type="text" name="nombre_plan" required placeholder="Ej. Plan Trimestral" class="form-control" style="margin-top: 4px; background: white;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">COSTO ($ MXN)</label>
+                                <input type="number" step="0.01" min="0.01" name="costo" required placeholder="0.00" class="form-control" style="margin-top: 4px; background: white;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">DURACIÓN (DÍAS)</label>
+                                <input type="number" min="1" name="duracion_dias" required placeholder="Ej. 30" class="form-control" style="margin-top: 4px; background: white;">
+                            </div>
+                            <div>
+                                <button type="submit" style="width: 100%; background: #ff7f00; color: white; border: none; padding: 10px 14px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                                    + Registrar Membresía
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                @endif
+
+                <!-- RF-26: Modificar tipo de membresía (Mínimo Nivel Bajo -> todos) -->
+                @if($rangoActual >= 1)
+                    <div class="sub-box">
+                        <h4 class="sub-title"> Modificar Tipo de Membresía</h4>
+                        <div class="table-scroll-container" style="max-height: 280px;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nombre del Plan</th>
+                                        <th>Costo ($ MXN)</th>
+                                        <th>Duración (Días)</th>
+                                        <th style="text-align: center;">Guardar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($membresias as $mem)
+                                        @php $formMemId = 'form-mem-' . $mem->id_Membresia; @endphp
+                                        <tr>
+                                            <td style="font-weight: bold;">
+                                                {{ $mem->id_Membresia }}
+                                                <form id="{{ $formMemId }}" action="{{ route('admin.modificar_membresia') }}" method="POST" style="display:none;">
+                                                    @csrf
+                                                    <input type="hidden" name="id_Membresia" value="{{ $mem->id_Membresia }}">
+                                                </form>
+                                            </td>
+                                            <td><input type="text" name="nombre_plan" form="{{ $formMemId }}" value="{{ $mem->nombre_plan }}" required class="form-control" style="padding: 6px;"></td>
+                                            <td><input type="number" step="0.01" min="0.01" name="costo" form="{{ $formMemId }}" value="{{ $mem->costo }}" required class="form-control" style="padding: 6px;"></td>
+                                            <td><input type="number" min="1" name="duracion_dias" form="{{ $formMemId }}" value="{{ $mem->duracion_dias }}" required class="form-control" style="padding: 6px;"></td>
+                                            <td style="text-align: center;">
+                                                <button type="submit" form="{{ $formMemId }}" style="background: #1a2b4c; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px;">
+                                                    Actualizar
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" style="text-align: center; color: #718096; padding: 20px;">No hay membresías registradas.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
                         </div>
-                        
-                        @if(count($pagos) > 0)
-                            <a href="{{ route('admin.exportar_excel', ['semestre' => $semestreFiltro, 'anio' => $anioFiltro]) }}" style="background: #107c41; color: white; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px; display: flex; align-items: center; gap: 8px;">
-                                📥 Descargar Excel (.csv)
-                            </a>
-                        @else
-                            <span style="background: #cbd5e0; color: #718096; padding: 10px 18px; border-radius: 6px; font-weight: bold; font-size: 13px; cursor: not-allowed;" title="No hay datos disponibles para exportar">
-                                🔒 Descargar Excel (.csv) [Apagado]
-                            </span>
-                        @endif
+                    </div>
+                @endif
+
+                <!-- RF-27: Registrar una clase (Mínimo Nivel Medio -> Medio y Alto) -->
+                @if($rangoActual >= 2)
+                    <div class="sub-box">
+                        <h4 class="sub-title">Registrar Clase</h4>
+                        <form action="{{ route('admin.registrar_clase') }}" method="POST" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end;">
+                            @csrf
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">NOMBRE DE CLASE</label>
+                                <input type="text" name="nombre" required placeholder="Ej. Yoga Matutino" class="form-control" style="margin-top: 4px; background: white;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">HORARIO</label>
+                                <input type="text" name="horario" required placeholder="Ej. 08:00:00" class="form-control" style="margin-top: 4px; background: white;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">DÍAS DE SEMANA</label>
+                                <input type="text" name="dias_semana" required placeholder="Ej. Lunes, Miércoles, Viernes" class="form-control" style="margin-top: 4px; background: white;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">LUGAR / SALÓN</label>
+                                <input type="text" name="salon" required placeholder="Ej. Salón A" class="form-control" style="margin-top: 4px; background: white;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">CAPACIDAD</label>
+                                <input type="number" min="1" name="cupo_maximo" required placeholder="Ej. 20" class="form-control" style="margin-top: 4px; background: white;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">INSTRUCTOR</label>
+                                <select name="id_Instructor" required class="form-control" style="margin-top: 4px; background: white;">
+                                    <option value="" disabled selected>Selecciona instructor...</option>
+                                    @foreach($instructores as $ins)
+                                        <option value="{{ $ins->id_Instructor }}">{{ $ins->id_Instructor }} - {{ $ins->nombre }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <button type="submit" style="width: 100%; background: #3182ce; color: white; border: none; padding: 10px 14px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                                    + Registrar Clase
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                @endif
+
+                <!-- RF-28: Modificar el horario de una clase (Mínimo Nivel Alto -> Alto) -->
+                @if($rangoActual >= 3)
+                    <div class="sub-box">
+                        <h4 class="sub-title">Modificar Horario de Clase</h4>
+                        <div class="table-scroll-container" style="max-height: 280px;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID Clase</th>
+                                        <th>Clase</th>
+                                        <th>Lugar</th>
+                                        <th>Instructor</th>
+                                        <th>Horario</th>
+                                        <th>Días</th>
+                                        <th style="text-align: center;">Guardar</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($clasesCatalogo as $cl)
+                                        @php $formClsId = 'form-cls-' . $cl->id_Clase; @endphp
+                                        <tr>
+                                            <td style="font-weight: bold;">
+                                                {{ $cl->id_Clase }}
+                                                <form id="{{ $formClsId }}" action="{{ route('admin.modificar_horario_clase') }}" method="POST" style="display:none;">
+                                                    @csrf
+                                                    <input type="hidden" name="id_Clase" value="{{ $cl->id_Clase }}">
+                                                </form>
+                                            </td>
+                                            <td>{{ $cl->nombre }}</td>
+                                            <td>{{ $cl->salon }}</td>
+                                            <td>{{ $cl->nombre_instructor }}</td>
+                                            <td><input type="text" name="horario" form="{{ $formClsId }}" value="{{ $cl->horario }}" required class="form-control" style="padding: 6px;"></td>
+                                            <td><input type="text" name="dias_semana" form="{{ $formClsId }}" value="{{ $cl->dias_semana }}" class="form-control" style="padding: 6px;"></td>
+                                            <td style="text-align: center;">
+                                                <button type="submit" form="{{ $formClsId }}" style="background: #ff7f00; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px;">
+                                                    Actualizar Horario
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="7" style="text-align: center; color: #718096; padding: 20px;">No hay clases registradas.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        <!-- SECCIÓN 4: REPORTES OPERATIVOS (RF-33 y RF-34 - Desde Nivel Bajo -> todos) -->
+        @if($rangoActual >= 1)
+            <div id="seccion-reportes-operativos" class="seccion-panel" style="margin-top: 20px; display: none;">
+                <div style="background: white; padding: 25px; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 3px 8px rgba(0,0,0,0.04);">
+                    <h3 style="margin: 0 0 8px 0; color: #1a2b4c; border-bottom: 2px solid #ff7f00; padding-bottom: 8px;">
+                        📈 Reportes Operativos • Asistencia por Periodo y Ocupación de Clases
+                    </h3>
+
+                    <!-- RF-33: Reporte de asistencia por periodo -->
+                    <div class="sub-box">
+                        <h4 class="sub-title">Reporte de Asistencia por Periodo</h4>
+                        <form method="GET" action="{{ route('admin.dashboard') }}" style="display: flex; gap: 14px; flex-wrap: wrap; align-items: end;">
+                            <input type="hidden" name="tab_activa" value="reportes-operativos">
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">FECHA INICIO</label>
+                                <input type="date" name="fecha_inicio" value="{{ $fechaInicioRep }}" class="form-control" style="margin-top: 4px; background: white;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">FECHA FIN</label>
+                                <input type="date" name="fecha_fin" value="{{ $fechaFinRep }}" class="form-control" style="margin-top: 4px; background: white;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">CLASE</label>
+                                <select name="clase_reporte" class="form-control" style="margin-top: 4px; background: white;">
+                                    <option value="">Todas las clases</option>
+                                    @foreach($clasesCatalogo as $cl)
+                                        <option value="{{ $cl->id_Clase }}" {{ ($claseFiltroRep ?? '') == $cl->id_Clase ? 'selected' : '' }}>
+                                            {{ $cl->id_Clase }} - {{ $cl->nombre }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <button type="submit" style="background: #1a2b4c; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                                    Consultar Periodo
+                                </button>
+                            </div>
+                        </form>
+
+                        <p style="margin: 12px 0 0 0; font-size: 13px; font-weight: bold; color: #2d3748;">
+                            Total de asistencias en el periodo: <span style="color: #ff7f00;">{{ count($reporteAsistencias) }}</span>
+                        </p>
+
+                        <div class="table-scroll-container" style="max-height: 260px;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID Asistencia</th>
+                                        <th>Cliente</th>
+                                        <th>Clase</th>
+                                        <th>Fecha</th>
+                                        <th>Hora</th>
+                                        <th>Membresía</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($reporteAsistencias as $ast)
+                                        <tr>
+                                            <td style="font-weight: bold;">{{ $ast->id_Asistencia }}</td>
+                                            <td>{{ $ast->nombre_cliente }}</td>
+                                            <td>{{ $ast->nombre_clase }}</td>
+                                            <td>{{ $ast->fecha_asistencia }}</td>
+                                            <td>{{ $ast->hora_registro }}</td>
+                                            <td>{{ $ast->estado_membresia }}</td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="6" style="text-align: center; color: #718096; padding: 20px;">
+                                                No hay asistencias registradas en el rango seleccionado.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
-                    <!-- Filtro con Persistencia de Pestaña -->
-                    <form method="GET" action="{{ route('admin.dashboard') }}" style="margin-top: 20px; background: #f8fafc; padding: 15px; border-radius: 6px; border: 1px solid #e2e8f0; display: flex; gap: 15px; flex-wrap: wrap; align-items: center;">
-                        <input type="hidden" name="tab_activa" value="reportes">
-
-                        <div>
-                            <label style="font-size: 12px; font-weight: bold; color: #4a5568;">SEMESTRE</label>
-                            <select name="semestre" onchange="this.form.submit()" class="form-control" style="margin-top: 3px; background: white;">
-                                <option value="1" {{ $semestreFiltro == '1' ? 'selected' : '' }}>Semestre 1 (Enero - Junio)</option>
-                                <option value="2" {{ $semestreFiltro == '2' ? 'selected' : '' }}>Semestre 2 (Julio - Diciembre)</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label style="font-size: 12px; font-weight: bold; color: #4a5568;">AÑO</label>
-                            <select name="anio" onchange="this.form.submit()" class="form-control" style="margin-top: 3px; background: white;">
-                                @foreach($aniosDisponibles as $anioOpt)
-                                    <option value="{{ $anioOpt }}" {{ $anioFiltro == $anioOpt ? 'selected' : '' }}>{{ $anioOpt }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div>
-                            <label style="font-size: 12px; font-weight: bold; color: #4a5568;">ORDENAR POR</label>
-                            <select name="orden_por" onchange="this.form.submit()" class="form-control" style="margin-top: 3px; background: white;">
-                                <option value="id_Cliente" {{ $ordenPor == 'id_Cliente' ? 'selected' : '' }}>ID Cliente</option>
-                                <option value="nombre_cliente" {{ $ordenPor == 'nombre_cliente' ? 'selected' : '' }}>Nombre de Cliente</option>
-                                <option value="nombre_plan" {{ $ordenPor == 'nombre_plan' ? 'selected' : '' }}>Membresía</option>
-                                <option value="costo" {{ $ordenPor == 'costo' ? 'selected' : '' }}>Monto Abonado</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label style="font-size: 12px; font-weight: bold; color: #4a5568;">DIRECCIÓN</label>
-                            <select name="direccion" onchange="this.form.submit()" class="form-control" style="margin-top: 3px; background: white;">
-                                <option value="asc" {{ $ordenDireccion == 'asc' ? 'selected' : '' }}>Menor a Mayor (Ascendente ⬆️)</option>
-                                <option value="desc" {{ $ordenDireccion == 'desc' ? 'selected' : '' }}>Mayor a Menor (Descendente ⬇️)</option>
-                            </select>
-                        </div>
-                    </form>
-
-                    <!-- Lista de Pagos con Scroll Interno Controlado -->
-                    <div class="table-scroll-container">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>ID Cliente</th>
-                                    <th>Cliente</th>
-                                    <th>Membresía</th>
-                                    <th>Monto Abonado</th>
-                                    <th>Fecha Contratación</th>
-                                    <th>Fecha Vencimiento</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($pagos as $p)
+                    <!-- RF-34: Reporte de ocupación de clases -->
+                    <div class="sub-box">
+                        <h4 class="sub-title">Reporte de Ocupación de Clases</h4>
+                        <div class="table-scroll-container" style="max-height: 280px;">
+                            <table>
+                                <thead>
                                     <tr>
-                                        <td style="font-weight: bold;">{{ $p->id_Cliente }}</td>
-                                        <td>{{ $p->nombre_cliente }}</td>
-                                        <td><span style="background: #edf2f7; color: #2d3748; padding: 3px 8px; border-radius: 4px; font-weight: bold;">{{ $p->nombre_plan }}</span></td>
-                                        <td style="color: #28a745; font-weight: bold;">${{ number_format($p->costo, 2) }} MXN</td>
-                                        <td style="color: #4a5568;">{{ $p->fecha_contratacion }}</td>
-                                        <td style="color: #718096;">{{ $p->fecha_vencimiento }}</td>
+                                        <th>ID Clase</th>
+                                        <th>Clase</th>
+                                        <th>Instructor</th>
+                                        <th>Horario / Días</th>
+                                        <th>Lugar</th>
+                                        <th>Ocupación</th>
+                                        <th>% Ocupación</th>
+                                        <th>Estado</th>
                                     </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="6" style="padding: 30px; text-align: center; color: #e53e3e; font-weight: bold; font-size: 15px;">
-                                            ⚠️ Sin pagos de clientes en este semestre.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    @forelse($reporteOcupacion as $oc)
+                                        <tr>
+                                            <td style="font-weight: bold;">{{ $oc->id_Clase }}</td>
+                                            <td>{{ $oc->nombre }}</td>
+                                            <td>{{ $oc->nombre_instructor }}</td>
+                                            <td>{{ $oc->horario }} ({{ $oc->dias_semana }})</td>
+                                            <td>{{ $oc->salon }}</td>
+                                            <td style="font-weight: bold;">{{ $oc->inscritos_actuales }} / {{ $oc->cupo_maximo }}</td>
+                                            <td>{{ $oc->porcentaje_ocupacion }}%</td>
+                                            <td>
+                                                @if($oc->esta_llena)
+                                                    <span style="background: #fce8e6; color: #c5221f; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 11px;">LLENA</span>
+                                                @else
+                                                    <span style="background: #e6f4ea; color: #137333; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 11px;">DISPONIBLE</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="8" style="text-align: center; color: #718096; padding: 20px;">
+                                                No hay clases registradas para calcular ocupación.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
             </div>
         @endif
-
     </div>
 
     <script>
@@ -400,14 +605,17 @@
             document.querySelectorAll('.seccion-panel').forEach(panel => {
                 panel.style.display = 'none';
             });
-            document.getElementById('seccion-' + seccionId).style.display = 'block';
+            const target = document.getElementById('seccion-' + seccionId);
+            if (target) {
+                target.style.display = 'block';
+            }
             
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 if (!btn.classList.contains('disabled')) {
                     btn.classList.remove('active');
                 }
             });
-            if (boton) {
+            if (boton && !boton.classList.contains('disabled')) {
                 boton.classList.add('active');
             }
         }
@@ -429,6 +637,10 @@
         document.addEventListener('DOMContentLoaded', function() {
             var tabActiva = "{{ $tabActiva ?? 'solicitudes' }}";
             var btnTarget = document.querySelector(".tab-btn[onclick*='" + tabActiva + "']");
+            if (!btnTarget || btnTarget.classList.contains('disabled')) {
+                tabActiva = 'solicitudes';
+                btnTarget = document.querySelector(".tab-btn[onclick*='solicitudes']");
+            }
             cambiarPestana(tabActiva, btnTarget);
         });
     </script>

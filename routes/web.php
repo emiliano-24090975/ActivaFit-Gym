@@ -33,6 +33,10 @@ Route::post('/instructor/asesorias/actualizar', [InstructorController::class, 'a
 Route::get('/admin', [AdminController::class, 'dashboard'])->name('admin.dashboard');
 Route::post('/admin/responder-solicitud', [AdminController::class, 'responderSolicitud'])->name('admin.responder_solicitud');
 Route::get('/admin/exportar-excel', [AdminController::class, 'descargarReporteExcel'])->name('admin.exportar_excel');
+Route::post('/admin/membresias/registrar', [AdminController::class, 'registrarMembresia']) ->name('admin.registrar_membresia');
+Route::post('/admin/membresias/modificar', [AdminController::class, 'modificarMembresia']) ->name('admin.modificar_membresia');
+Route::post('/admin/clases/registrar', [AdminController::class, 'registrarClase']) ->name('admin.registrar_clase');
+Route::post('/admin/clases/modificar-horario', [AdminController::class, 'modificarHorarioClase']) ->name('admin.modificar_horario_clase');
 
 require __DIR__.'/settings.php';
 
@@ -54,6 +58,10 @@ Route::get('/recepcion', [RecepcionistaController::class, 'dashboard'])->name('r
 Route::post('/registrar-cliente', [RecepcionistaController::class, 'registrarCliente'])->name('recepcionista.registrar_cliente');
 Route::post('/actualizar-cliente', [RecepcionistaController::class, 'actualizarCliente'])->name('recepcionista.actualizar_cliente');
 Route::post('/eliminar-cliente', [RecepcionistaController::class, 'eliminarCliente'])->name('recepcionista.eliminar_cliente');
+Route::post('/recepcionista/pagos/registrar', [RecepcionistaController::class, 'registrarPago'])->name('recepcionista.registrar_pago');
+Route::post('/recepcionista/pagos/corregir', [RecepcionistaController::class, 'corregirPago'])->name('recepcionista.corregir_pago');
+Route::post('/recepcionista/pagos/anular', [RecepcionistaController::class, 'anularPago'])->name('recepcionista.anular_pago');
+Route::post('/recepcionista/asistencias/registrar', [RecepcionistaController::class, 'registrarAsistencia'])->name('recepcionista.registrar_asistencia');
 
 // Archivo opcional de configuraciones de Jetstream/Laravel si lo requiere
 require __DIR__.'/settings.php';
