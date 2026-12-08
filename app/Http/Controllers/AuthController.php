@@ -10,7 +10,11 @@ class AuthController extends Controller
 {
     public function mostrarLogin()
     {
-        return view('auth.login');
+        return response()
+            ->view('auth.login')
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
     }
 
     public function verificarAcceso(Request $request)
@@ -63,11 +67,25 @@ class AuthController extends Controller
                 ->withErrors(['codigo' => 'Código o contraseña incorrectos para este tipo de usuario.']);
         }
 
+        $request->session()->regenerate();
         session([
             'usuario_activo' => $usuario,
             'tipo'           => $tipo,
         ]);
 
         return redirect($ruta);
+    }
+
+    public function cerrarSesion(Request $request)
+    {
+        $request->session()->flush();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/')
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT')
+            ->with('success', 'Sesión cerrada correctamente.');
     }
 }

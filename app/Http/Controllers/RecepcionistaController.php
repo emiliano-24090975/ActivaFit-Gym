@@ -1,8 +1,8 @@
 <?php
 
 namespace App\Http\Controllers;
-use Illuminate\Support\Facades\Hash;
 
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -14,6 +14,28 @@ class RecepcionistaController extends Controller
         date_default_timezone_set('America/Mexico_City');
         Carbon::setLocale('es');
         return Carbon::now('America/Mexico_City');
+    }
+
+    private function validarSesionRecepcionista()
+    {
+        $usuario = session('usuario_activo');
+        $tipo = session('tipo');
+
+        if (!$usuario || $tipo !== 'Recepcionista') {
+            return redirect('/')->withErrors([
+                'codigo' => 'Acceso denegado. Inicie sesión con una cuenta de Recepcionista.'
+            ]);
+        }
+
+        return null;
+    }
+
+    private function vistaSinCache(string $vista, array $datos = [])
+    {
+        return response(view($vista, $datos))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
     }
 
     private function depurarClientesVencidosMasDe30Dias(Carbon $hoy): int
@@ -129,16 +151,14 @@ class RecepcionistaController extends Controller
 
     public function dashboard(Request $request)
     {
+        if ($redir = $this->validarSesionRecepcionista()) {
+            return $redir;
+        }
+
         $ahora = $this->ahoraLocal();
         $hoy = $ahora->copy()->startOfDay();
+        $recepcionista = (object) session('usuario_activo');
 
-        $recepcionista = session('usuario_activo');
-        if (!$recepcionista) {
-            return redirect('/')->withErrors(['codigo' => 'Por favor, inicie sesión primero.']);
-        }
-        $recepcionista = (object) $recepcionista;
-
-        // Eliminación automática si lleva más de 30 días vencido (sin tocar Pago)
         $eliminados30Dias = $this->depurarClientesVencidosMasDe30Dias($hoy);
         if ($eliminados30Dias > 0 && !session()->has('success')) {
             session()->flash('success', "Se eliminaron automáticamente {$eliminados30Dias} cliente(s) con más de 30 días de atraso (historial de pagos conservado).");
@@ -163,10 +183,8 @@ class RecepcionistaController extends Controller
                 && (string) $cambiosPendientes[$cli->id_Cliente] === (string) $cli->id_Membresia;
         }
 
-        // Solo clientes con cuenta bloqueada / pago atrasado / cambio de membresía pendiente
         $clientesAtrasados = $todosClientes->filter(fn($c) => $c->esta_vencido)->values();
 
-        // Asistencia: clases inscritas por cada cliente que aplican en el día actual
         $inscripcionesActivas = DB::connection('mysql')->table('Inscripcion_Clase')
             ->join('Clase', 'Inscripcion_Clase.id_Clase', '=', 'Clase.id_Clase')
             ->where('Inscripcion_Clase.estado', '!=', 'Cancelada')
@@ -201,7 +219,6 @@ class RecepcionistaController extends Controller
                 'en_horario' => $g->en_horario_clase,
             ])->values());
 
-        // Filtros de catálogo de clases
         $disciplinaFiltro = $request->input('disciplina', 'Todas');
         $fechaFiltro = $request->input('fecha', $ahora->format('Y-m-d'));
         $carbonDate = Carbon::parse($fechaFiltro, 'America/Mexico_City')->locale('es');
@@ -233,7 +250,6 @@ class RecepcionistaController extends Controller
 
         $todasLasClases = DB::connection('mysql')->table('Clase')->orderBy('nombre', 'asc')->get();
 
-        // Historial de pagos
         $clientePagoFiltro = $request->input('cliente_pago', '');
         $pagosQuery = DB::connection('mysql')->table('Pago')
             ->leftJoin('Cliente', 'Pago.id_Cliente', '=', 'Cliente.id_Cliente')
@@ -263,7 +279,6 @@ class RecepcionistaController extends Controller
             return $p;
         });
 
-        // Historial de asistencias
         $clienteAsistenciaFiltro = $request->input('cliente_asistencia', '');
         $asistenciasQuery = DB::connection('mysql')->table('Asistencia')
             ->leftJoin('Cliente', 'Asistencia.id_Cliente', '=', 'Cliente.id_Cliente')
@@ -285,7 +300,7 @@ class RecepcionistaController extends Controller
         $tabActiva = $request->input('tab_activa', 'nuevo-cliente');
         $clientes = $todosClientes;
 
-        return view('recepcionista.dashboard', compact(
+        return $this->vistaSinCache('recepcionista.dashboard', compact(
             'recepcionista',
             'membresias',
             'clientes',
@@ -306,6 +321,10 @@ class RecepcionistaController extends Controller
 
     public function registrarCliente(Request $request)
     {
+        if ($redir = $this->validarSesionRecepcionista()) {
+            return $redir;
+        }
+
         $ahora = $this->ahoraLocal();
 
         $request->validate([
@@ -353,6 +372,10 @@ class RecepcionistaController extends Controller
 
     public function actualizarCliente(Request $request)
     {
+        if ($redir = $this->validarSesionRecepcionista()) {
+            return $redir;
+        }
+
         $ahora = $this->ahoraLocal();
         $hoy = $ahora->copy()->startOfDay();
         $idCliente = $request->input('id_Cliente');
@@ -413,6 +436,10 @@ class RecepcionistaController extends Controller
 
     public function eliminarCliente(Request $request)
     {
+        if ($redir = $this->validarSesionRecepcionista()) {
+            return $redir;
+        }
+
         $idCliente = $request->input('id_cliente');
 
         DB::connection('mysql')->table('Inscripcion_Clase')->where('id_Cliente', $idCliente)->delete();
@@ -424,6 +451,10 @@ class RecepcionistaController extends Controller
 
     public function registrarPago(Request $request)
     {
+        if ($redir = $this->validarSesionRecepcionista()) {
+            return $redir;
+        }
+
         $ahora = $this->ahoraLocal();
         $hoy = $ahora->copy()->startOfDay();
 
@@ -526,6 +557,10 @@ class RecepcionistaController extends Controller
 
     public function corregirPago(Request $request)
     {
+        if ($redir = $this->validarSesionRecepcionista()) {
+            return $redir;
+        }
+
         $ahora = $this->ahoraLocal();
 
         $request->validate([
@@ -574,6 +609,10 @@ class RecepcionistaController extends Controller
 
     public function anularPago(Request $request)
     {
+        if ($redir = $this->validarSesionRecepcionista()) {
+            return $redir;
+        }
+
         $ahora = $this->ahoraLocal();
         $hoy = $ahora->copy()->startOfDay();
 
@@ -625,6 +664,10 @@ class RecepcionistaController extends Controller
 
     public function registrarAsistencia(Request $request)
     {
+        if ($redir = $this->validarSesionRecepcionista()) {
+            return $redir;
+        }
+
         $ahora = $this->ahoraLocal();
         $hoy = $ahora->copy()->startOfDay();
         $diaActual = ucfirst($ahora->translatedFormat('l'));

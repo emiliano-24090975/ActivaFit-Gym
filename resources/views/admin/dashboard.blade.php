@@ -99,7 +99,7 @@
 
         <!-- Barra Superior -->
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
-            <a href="/" style="background: white; border: 1px solid #cbd5e0; padding: 10px 18px; text-decoration: none; border-radius: 6px; color: #2d3748; font-weight: bold; font-size: 14px;">← Cerrar Sesión</a>
+            <a href="{{ route('logout') }}" style="background: white; border: 1px solid #cbd5e0; padding: 10px 18px; text-decoration: none; border-radius: 6px; color: #2d3748; font-weight: bold; font-size: 14px;">← Cerrar Sesión</a>
             <span style="background: #ff7f00; color: white; padding: 10px 18px; border-radius: 6px; font-weight: bold; font-size: 14px;">⚡ PANEL ADMINISTRATIVO</span>
         </div>
 
@@ -314,6 +314,10 @@
                                 <input type="text" name="nombre_plan" required placeholder="Ej. Plan Trimestral" class="form-control" style="margin-top: 4px; background: white;">
                             </div>
                             <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">DESCRIPCIÓN</label>
+                                <input type="text" name="descripcion" required placeholder="Ej. Acceso a gimnasio y clases" class="form-control" style="margin-top: 4px; background: white;">
+                            </div>
+                            <div>
                                 <label style="font-size: 12px; font-weight: bold; color: #4a5568;">COSTO ($ MXN)</label>
                                 <input type="number" step="0.01" min="0.01" name="costo" required placeholder="0.00" class="form-control" style="margin-top: 4px; background: white;">
                             </div>
@@ -333,13 +337,14 @@
                 <!-- RF-26: Modificar tipo de membresía (Mínimo Nivel Bajo -> todos) -->
                 @if($rangoActual >= 1)
                     <div class="sub-box">
-                        <h4 class="sub-title"> Modificar Tipo de Membresía</h4>
+                        <h4 class="sub-title">Modificar Tipo de Membresía</h4>
                         <div class="table-scroll-container" style="max-height: 280px;">
                             <table>
                                 <thead>
                                     <tr>
                                         <th>ID</th>
                                         <th>Nombre del Plan</th>
+                                        <th>Descripción</th>
                                         <th>Costo ($ MXN)</th>
                                         <th>Duración (Días)</th>
                                         <th style="text-align: center;">Guardar</th>
@@ -357,6 +362,7 @@
                                                 </form>
                                             </td>
                                             <td><input type="text" name="nombre_plan" form="{{ $formMemId }}" value="{{ $mem->nombre_plan }}" required class="form-control" style="padding: 6px;"></td>
+                                            <td><input type="text" name="descripcion" form="{{ $formMemId }}" value="{{ $mem->descripcion ?? '' }}" required class="form-control" style="padding: 6px;"></td>
                                             <td><input type="number" step="0.01" min="0.01" name="costo" form="{{ $formMemId }}" value="{{ $mem->costo }}" required class="form-control" style="padding: 6px;"></td>
                                             <td><input type="number" min="1" name="duracion_dias" form="{{ $formMemId }}" value="{{ $mem->duracion_dias }}" required class="form-control" style="padding: 6px;"></td>
                                             <td style="text-align: center;">
@@ -367,7 +373,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="5" style="text-align: center; color: #718096; padding: 20px;">No hay membresías registradas.</td>
+                                            <td colspan="6" style="text-align: center; color: #718096; padding: 20px;">No hay membresías registradas.</td>
                                         </tr>
                                     @endforelse
                                 </tbody>
@@ -595,6 +601,29 @@
                             </table>
                         </div>
                     </div>
+                    <!-- Exportación XLSX de pagos por año y semestre -->
+                    <div class="sub-box">
+                        <h4 class="sub-title">Exportar Pagos de Clientes (.xlsx por Año y Semestre)</h4>
+                        <form method="GET" action="{{ route('admin.exportar_pagos_xlsx') }}" style="display: flex; gap: 14px; flex-wrap: wrap; align-items: end;">
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">AÑO (OPCIONAL)</label>
+                                <input type="number" name="anio_pago" min="2020" max="2099" placeholder="Todos (Ej. 2026)" class="form-control" style="margin-top: 4px; background: white;">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: bold; color: #4a5568;">SEMESTRE (OPCIONAL)</label>
+                                <select name="semestre_pago" class="form-control" style="margin-top: 4px; background: white;">
+                                    <option value="">Ambos semestres</option>
+                                    <option value="1">Semestre 1 (Enero - Junio)</option>
+                                    <option value="2">Semestre 2 (Julio - Diciembre)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <button type="submit" style="background: #166534; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                                    📥 Descargar Pagos (.xlsx)
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
         @endif
@@ -642,6 +671,19 @@
                 btnTarget = document.querySelector(".tab-btn[onclick*='solicitudes']");
             }
             cambiarPestana(tabActiva, btnTarget);
+        });
+    </script>
+    <script>
+        window.addEventListener('pageshow', function (event) {
+            const navEntries = performance.getEntriesByType
+                ? performance.getEntriesByType('navigation')
+                : [];
+            const esBackForward = event.persisted ||
+                (navEntries.length > 0 && navEntries[0].type === 'back_forward');
+
+            if (esBackForward) {
+                window.location.reload();
+            }
         });
     </script>
 </body>

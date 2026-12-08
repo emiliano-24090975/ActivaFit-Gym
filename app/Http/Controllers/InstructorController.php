@@ -8,18 +8,39 @@ use Carbon\Carbon;
 
 class InstructorController extends Controller
 {
-    public function dashboard(Request $request)
+    private function validarSesionInstructor()
     {
-        $instructor = session('usuario_activo');
-        if (!$instructor) {
-            return redirect('/')->withErrors(['codigo' => 'Por favor, inicie sesión primero.']);
+        $usuario = session('usuario_activo');
+        $tipo = session('tipo');
+
+        if (!$usuario || $tipo !== 'Instructor') {
+            return redirect('/')->withErrors([
+                'codigo' => 'Acceso denegado. Inicie sesión con una cuenta de Instructor.'
+            ]);
         }
 
-        $instructor = (object) $instructor;
+        return null;
+    }
+
+    private function vistaSinCache(string $vista, array $datos = [])
+    {
+        return response(view($vista, $datos))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
+    }
+
+    public function dashboard(Request $request)
+    {
+        if ($redir = $this->validarSesionInstructor()) {
+            return $redir;
+        }
+
+        $instructor = (object) session('usuario_activo');
         $idInstructor = $instructor->id_Instructor ?? null;
 
         // 0. LIMPIEZA AUTOMÁTICA DE ASESORÍAS ANTIGUAS (+7 DÍAS)
-        $fechaLimiteAsesoria = Carbon::now()->subDays(7)->format('Y-m-d H:i:s');
+        $fechaLimiteAsesoria = Carbon::now('America/Mexico_City')->subDays(7)->format('Y-m-d H:i:s');
         DB::connection('mysql')->table('Asesoria')
             ->where('id_Instructor', $idInstructor)
             ->where('fecha_hora', '<', $fechaLimiteAsesoria)
@@ -47,9 +68,9 @@ class InstructorController extends Controller
             ->orderBy('SolicitudCambio.fecha', 'desc')
             ->get();
 
-        // 3. MÓDULO DE ASESORÍAS (INSTRUCTOR) - Con Filtro de Bandeja y Ordenamiento
-        $bandejaAsesoria = $request->input('bandeja_asesoria', 'Pendientes'); // 'Pendientes' o 'Historial'
-        $ordenAsesoria = $request->input('orden_asesoria', 'fecha_hora'); 
+        // 3. MÓDULO DE ASESORÍAS (INSTRUCTOR)
+        $bandejaAsesoria = $request->input('bandeja_asesoria', 'Pendientes');
+        $ordenAsesoria = $request->input('orden_asesoria', 'fecha_hora');
         $dirAsesoria = $request->input('dir_asesoria', 'asc');
 
         $asesoriasQuery = DB::connection('mysql')->table('Asesoria')
@@ -57,14 +78,12 @@ class InstructorController extends Controller
             ->where('Asesoria.id_Instructor', $idInstructor)
             ->select('Asesoria.*', 'Cliente.nombre as nombre_cliente');
 
-        // Filtrar por bandeja
         if ($bandejaAsesoria === 'Pendientes') {
             $asesoriasQuery->where('Asesoria.estado', 'Pendiente');
         } else {
             $asesoriasQuery->whereIn('Asesoria.estado', ['Realizada', 'Cancelada']);
         }
 
-        // Aplicar ordenamiento dinámico
         if ($ordenAsesoria === 'nombre_cliente') {
             $asesoriasQuery->orderBy('Cliente.nombre', $dirAsesoria);
         } else {
@@ -74,13 +93,13 @@ class InstructorController extends Controller
         $asesorias = $asesoriasQuery->get();
         $tabActiva = $request->input('tab_activa', 'mis-clases');
 
-        return view('instructor.dashboard', compact(
-            'instructor', 
-            'clasesImpartidas', 
-            'solicitudes', 
-            'asesorias', 
+        return $this->vistaSinCache('instructor.dashboard', compact(
+            'instructor',
+            'clasesImpartidas',
+            'solicitudes',
+            'asesorias',
             'bandejaAsesoria',
-            'ordenAsesoria', 
+            'ordenAsesoria',
             'dirAsesoria',
             'tabActiva'
         ));
@@ -88,11 +107,11 @@ class InstructorController extends Controller
 
     public function solicitarCambio(Request $request)
     {
-        $instructor = session('usuario_activo');
-        if (!$instructor) {
-            return redirect('/');
+        if ($redir = $this->validarSesionInstructor()) {
+            return $redir;
         }
-        $instructor = (object) $instructor;
+
+        $instructor = (object) session('usuario_activo');
         $idInstructor = $instructor->id_Instructor ?? null;
 
         $request->validate([
@@ -114,7 +133,7 @@ class InstructorController extends Controller
         DB::connection('mysql')->table('SolicitudCambio')->insert([
             'idSolicitudCambio' => $nuevoId,
             'motivo' => $request->input('motivo'),
-            'fecha' => Carbon::now()->format('Y-m-d H:i:s'),
+            'fecha' => Carbon::now('America/Mexico_City')->format('Y-m-d H:i:s'),
             'estado' => 'Pendiente',
             'id_Clase' => $request->input('id_clase'),
             'id_Instructor' => $idInstructor,
@@ -126,13 +145,12 @@ class InstructorController extends Controller
 
     public function actualizarAsesoria(Request $request)
     {
-        $instructor = session('usuario_activo');
-        if (!$instructor) {
-            return redirect('/');
+        if ($redir = $this->validarSesionInstructor()) {
+            return $redir;
         }
 
         $idAsesoria = $request->input('id_asesoria');
-        $nuevoEstado = $request->input('estado'); // 'Realizada' o 'Cancelada'
+        $nuevoEstado = $request->input('estado');
         $observaciones = $request->input('observaciones');
 
         $asesoria = DB::connection('mysql')->table('Asesoria')
@@ -143,7 +161,6 @@ class InstructorController extends Controller
             return back()->withErrors(['msg' => 'Asesoría no encontrada.']);
         }
 
-        // CANDADO DE SEGURIDAD: Si ya no está pendiente, no se puede modificar
         if ($asesoria->estado !== 'Pendiente') {
             return back()->withErrors(['msg' => 'Esta asesoría ya fue procesada y no puede ser modificada.']);
         }

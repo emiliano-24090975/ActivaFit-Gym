@@ -158,7 +158,7 @@
 
         <!-- Barra Superior -->
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <a href="/" style="background: white; border: 1px solid #cbd5e0; padding: 8px 14px; text-decoration: none; border-radius: 6px; color: #2d3748; font-weight: bold; font-size: 13px;">← Cerrar Sesión</a>
+            <a href="{{ route('logout') }}" style="background: white; border: 1px solid #cbd5e0; padding: 8px 14px; text-decoration: none; border-radius: 6px; color: #2d3748; font-weight: bold; font-size: 13px;">← Cerrar Sesión</a>
             <span style="background: #ff7f00; color: white; padding: 8px 14px; border-radius: 6px; font-weight: bold; font-size: 13px;">⚡ MÓDULO DE CLIENTES</span>
         </div>
 
@@ -453,6 +453,19 @@
             var tabActiva = "{{ $tabActiva ?? 'catalogo' }}";
             var btnTarget = document.querySelector(".tab-btn[onclick*='" + tabActiva + "']");
             cambiarPestana(tabActiva, btnTarget);
+        });
+    </script>
+    <script>
+        window.addEventListener('pageshow', function (event) {
+            const navEntries = performance.getEntriesByType
+                ? performance.getEntriesByType('navigation')
+                : [];
+            const esBackForward = event.persisted ||
+                (navEntries.length > 0 && navEntries[0].type === 'back_forward');
+
+            if (esBackForward) {
+                window.location.reload();
+            }
         });
     </script>
 </body>
