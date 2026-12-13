@@ -8,6 +8,59 @@ use Carbon\Carbon;
 
 class AdminController extends Controller
 {
+
+    public function responderSolicitud(Request $request)
+    {
+        $request->validate([
+            'id_solicitud' => 'required|string',
+            'estado'       => 'required|in:Aprobada,Rechazada',
+        ]);
+
+        $idSolicitud = $request->input('id_solicitud');
+        $nuevoEstado = $request->input('estado');
+
+        try {
+            DB::transaction(function () use ($idSolicitud, $nuevoEstado) {
+                $solicitud = DB::table('SolicitudCambio')
+                    ->where('idSolicitudCambio', $idSolicitud)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$solicitud) {
+                    throw new \RuntimeException('La solicitud indicada no existe.');
+                }
+
+                if ($solicitud->estado !== 'Pendiente') {
+                    throw new \RuntimeException('Esta solicitud ya fue procesada anteriormente.');
+                }
+
+                DB::table('SolicitudCambio')
+                    ->where('idSolicitudCambio', $idSolicitud)
+                    ->update([
+                        'estado' => $nuevoEstado,
+                    ]);
+
+                // Si se aprueba y el motivo menciona cancelación, marca la clase como Cancelada si existe la columna
+                if ($nuevoEstado === 'Aprobada' && stripos((string) $solicitud->motivo, 'cancel') !== false) {
+                    $columnasClase = DB::getSchemaBuilder()->getColumnListing('Clase');
+                    if (in_array('estado', $columnasClase, true) && isset($solicitud->id_Clase)) {
+                        DB::table('Clase')
+                            ->where('id_Clase', $solicitud->id_Clase)
+                            ->update(['estado' => 'Cancelada']);
+                    }
+                }
+            });
+
+            return redirect()
+                ->route('admin.dashboard', ['tab_activa' => 'solicitudes'])
+                ->with('success', "Solicitud {$idSolicitud} marcada como {$nuevoEstado}.");
+        } catch (\Throwable $e) {
+            return redirect()
+                ->route('admin.dashboard', ['tab_activa' => 'solicitudes'])
+                ->withErrors(['error' => $e->getMessage() ?: 'No se pudo procesar la solicitud.']);
+        }
+    }
+
     private function validarSesionAdmin()
     {
         $usuario = session('usuario_activo');
@@ -254,6 +307,7 @@ class AdminController extends Controller
 
         return 'MEB-' . str_pad((string) $siguiente, 2, '0', STR_PAD_LEFT);
     }
+
     // RF-25: Registrar un tipo de membresía (Nivel Bajo, Medio o Alto)
     public function registrarMembresia(Request $request)
     {

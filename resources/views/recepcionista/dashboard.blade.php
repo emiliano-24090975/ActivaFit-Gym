@@ -8,6 +8,10 @@
     <title>ActivaFit - Módulo de Recepción</title>
     <link rel="stylesheet" href="{{ asset('css/estilos1.css') }}">
     <style>
+        html, body {
+            zoom: 1;
+            transform: none;
+        }
         body { 
             background-image: url("{{ asset('img/inicio1.svg') }}");
             background-position: center;
@@ -75,9 +79,335 @@
             padding: 10px 12px;
             border-bottom: 1px solid #e2e8f0;
         }
+
+        /* Elementos exclusivos de móvil (ocultos en PC) */
+        .mobile-topbar,
+        .drawer-backdrop,
+        .side-drawer,
+        .mobile-only-list {
+            display: none;
+        }
+
+        /* =========================================================
+           ADAPTACIÓN EXCLUSIVA PARA CELULAR (pantallas <= 768px)
+           ========================================================= */
+        @media (max-width: 768px) {
+            html, body {
+                width: 100%;
+                max-width: 100vw;
+                overflow-x: hidden;
+                padding: 62px 0 32px 0;
+                box-sizing: border-box;
+            }
+
+            .desktop-topbar,
+            .desktop-tabs,
+            .desktop-only-block {
+                display: none !important;
+            }
+
+            .mobile-only-list {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                margin-top: 12px;
+                width: 100%;
+                min-width: 0;
+            }
+
+            .mobile-topbar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                width: 100%;
+                box-sizing: border-box;
+                z-index: 950;
+                background: #1a2b4c;
+                color: #ffffff;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 10px 14px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            }
+            .mobile-brand-group {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                min-width: 0;
+            }
+            .hamburger-btn {
+                background: rgba(255, 255, 255, 0.12);
+                color: #ffffff;
+                border: 1px solid rgba(255, 255, 255, 0.25);
+                border-radius: 8px;
+                width: 40px;
+                height: 40px;
+                font-size: 19px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                flex-shrink: 0;
+            }
+            .mobile-brand-title {
+                font-weight: 800;
+                letter-spacing: 1.5px;
+                font-size: 15px;
+                white-space: nowrap;
+            }
+
+            .drawer-backdrop {
+                position: fixed;
+                inset: 0;
+                background: rgba(15, 23, 42, 0.62);
+                z-index: 1100;
+            }
+            .drawer-backdrop.abierto {
+                display: block;
+            }
+            .side-drawer {
+                position: fixed;
+                top: 0;
+                left: -290px;
+                width: 270px;
+                max-width: 82vw;
+                height: 100vh;
+                background: #1a2b4c;
+                color: #ffffff;
+                z-index: 1200;
+                padding: 16px;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-start;
+                transition: left 0.24s ease;
+                box-shadow: 8px 0 24px rgba(0, 0, 0, 0.4);
+                overflow-y: auto;
+            }
+            .side-drawer.abierto {
+                left: 0;
+            }
+            .drawer-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+                padding-bottom: 12px;
+                margin-bottom: 14px;
+            }
+            .drawer-close {
+                background: transparent;
+                color: #cbd5e0;
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                border-radius: 6px;
+                width: 34px;
+                height: 34px;
+                font-size: 18px;
+                cursor: pointer;
+            }
+            .drawer-nav {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .drawer-item-btn {
+                width: 100%;
+                text-align: left;
+                background: rgba(255, 255, 255, 0.08);
+                color: #e2e8f0;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                padding: 12px 14px;
+                border-radius: 8px;
+                font-weight: 700;
+                font-size: 14px;
+                cursor: pointer;
+            }
+            .drawer-item-btn.active {
+                background: #ff7f00;
+                color: #ffffff;
+                border-color: #ff7f00;
+            }
+            .drawer-logout-btn {
+                display: block;
+                text-align: center;
+                background: #ffffff;
+                color: #1a2b4c;
+                text-decoration: none;
+                font-weight: 800;
+                font-size: 14px;
+                padding: 12px 14px;
+                border-radius: 8px;
+                margin-top: 6px;
+            }
+
+            .main-container {
+                width: calc(100% - 20px);
+                max-width: calc(100% - 20px);
+                min-width: 0;
+                margin: 12px auto 0 auto;
+                padding: 14px;
+                border-radius: 10px;
+                box-sizing: border-box;
+                overflow-x: hidden;
+            }
+
+            .acordeon-item {
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 10px;
+                overflow: hidden;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+                width: 100%;
+                min-width: 0;
+                box-sizing: border-box;
+            }
+            .acordeon-resumen {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 12px;
+                min-width: 0;
+                box-sizing: border-box;
+            }
+            .acordeon-principal {
+                min-width: 0;
+                flex: 1 1 auto;
+            }
+            .acordeon-fila-superior {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                margin-bottom: 4px;
+            }
+            .acordeon-id {
+                font-size: 12px;
+                font-weight: 800;
+                color: #1a2b4c;
+            }
+            .badge-estado {
+                font-size: 10px;
+                font-weight: 800;
+                padding: 2px 8px;
+                border-radius: 999px;
+                white-space: nowrap;
+            }
+            .badge-vigente {
+                background: #dcfce7;
+                color: #166534;
+            }
+            .badge-vencido {
+                background: #fee2e2;
+                color: #991b1b;
+            }
+            .acordeon-titulo {
+                margin: 0;
+                font-size: 14px;
+                font-weight: 700;
+                color: #1a2b4c;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                word-break: break-word;
+            }
+            .acordeon-sub {
+                margin: 3px 0 0 0;
+                font-size: 12px;
+                color: #4a5568;
+            }
+            .sem-dot {
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                display: inline-block;
+                flex-shrink: 0;
+            }
+            .dot-verde { background: #16a34a; }
+            .dot-rojo { background: #dc2626; }
+            .dot-amarillo { background: #eab308; }
+
+            .btn-expandir {
+                background: #1a2b4c;
+                color: #ffffff;
+                border: none;
+                border-radius: 7px;
+                padding: 8px 10px;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+            .btn-expandir.abierto {
+                background: #ff7f00;
+            }
+            .acordeon-detalle {
+                display: none;
+                padding: 12px;
+                background: #f8fafc;
+                border-top: 1px solid #e2e8f0;
+                font-size: 13px;
+                color: #334155;
+                word-break: break-word;
+                box-sizing: border-box;
+            }
+            .acordeon-item.expandido .acordeon-detalle {
+                display: block;
+            }
+            .detalle-linea {
+                margin: 4px 0;
+            }
+            .detalle-acciones {
+                margin-top: 10px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+        }
     </style>
 </head>
 <body class="body-portada">
+
+    <!-- Barra Superior Fija Móvil (solo en <= 768px) -->
+    <header class="mobile-topbar">
+        <div class="mobile-brand-group">
+            <button type="button" class="hamburger-btn" onclick="abrirMenuLateral()" aria-label="Abrir menú">☰</button>
+            <span class="mobile-brand-title">ACTIVAFIT</span>
+        </div>
+        <span style="background: #ff7f00; color: white; padding: 6px 10px; border-radius: 6px; font-weight: bold; font-size: 11px;">RECEPCIÓN</span>
+    </header>
+
+    <!-- Cajón Lateral Izquierdo Móvil -->
+    <div id="drawerBackdrop" class="drawer-backdrop" onclick="cerrarMenuLateral()"></div>
+    <aside id="sideDrawer" class="side-drawer" aria-label="Menú del módulo de recepción">
+        <div class="drawer-header">
+            <strong style="letter-spacing: 1px; font-size: 14px;">MÓDULO RECEPCIÓN</strong>
+            <button type="button" class="drawer-close" onclick="cerrarMenuLateral()" aria-label="Cerrar menú">×</button>
+        </div>
+        <nav class="drawer-nav">
+            <button type="button" class="drawer-item-btn active" data-tab="nuevo-cliente" onclick="seleccionarModuloMovil('nuevo-cliente')">
+                👤 Registrar
+            </button>
+            <button type="button" class="drawer-item-btn" data-tab="gestion-clientes" onclick="seleccionarModuloMovil('gestion-clientes')">
+                👥 Gestión
+            </button>
+            <button type="button" class="drawer-item-btn" data-tab="pagos" onclick="seleccionarModuloMovil('pagos')">
+                💰 Pagos
+            </button>
+            <button type="button" class="drawer-item-btn" data-tab="asistencias" onclick="seleccionarModuloMovil('asistencias')">
+                📋 Asistencias
+            </button>
+            <button type="button" class="drawer-item-btn" data-tab="consulta-clases" onclick="seleccionarModuloMovil('consulta-clases')">
+                📅 Clases
+            </button>
+            <a href="{{ route('logout') }}" class="drawer-logout-btn">Salir</a>
+        </nav>
+    </aside>
 
     <div class="main-container">
         @if(session('success'))
@@ -92,8 +422,8 @@
             </div>
         @endif
 
-        <!-- Barra Superior -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+        <!-- Barra Superior Original (PC) -->
+        <div class="desktop-topbar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
             <a href="{{ route('logout') }}" style="background: white; border: 1px solid #cbd5e0; padding: 8px 16px; text-decoration: none; border-radius: 6px; color: #2d3748; font-weight: bold; font-size: 13px;">← Cerrar Sesión</a>
             <span style="background: #ff7f00; color: white; padding: 8px 16px; border-radius: 6px; font-weight: bold; font-size: 13px;">⚡ MÓDULO DE RECEPCIÓN</span>
         </div>
@@ -115,13 +445,13 @@
             </div>
         </div>
 
-        <!-- Pestañas de Navegación -->
-        <div style="margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="button" class="tab-btn active" onclick="cambiarPestana('nuevo-cliente', this)">👤 Registrar Cliente</button>
-            <button type="button" class="tab-btn" onclick="cambiarPestana('gestion-clientes', this)">👥 Gestión de Clientes</button>
-            <button type="button" class="tab-btn" onclick="cambiarPestana('pagos', this)">💰 Control de Pagos</button>
-            <button type="button" class="tab-btn" onclick="cambiarPestana('asistencias', this)">📋 Control de Asistencias</button>
-            <button type="button" class="tab-btn" onclick="cambiarPestana('consulta-clases', this)">📅 Consulta de Clases</button>
+        <!-- Pestañas de Navegación (PC) -->
+        <div class="desktop-tabs" style="margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="tab-btn active" data-tab="nuevo-cliente" onclick="cambiarPestana('nuevo-cliente', this)">👤 Registrar Cliente</button>
+            <button type="button" class="tab-btn" data-tab="gestion-clientes" onclick="cambiarPestana('gestion-clientes', this)">👥 Gestión de Clientes</button>
+            <button type="button" class="tab-btn" data-tab="pagos" onclick="cambiarPestana('pagos', this)">💰 Control de Pagos</button>
+            <button type="button" class="tab-btn" data-tab="asistencias" onclick="cambiarPestana('asistencias', this)">📋 Control de Asistencias</button>
+            <button type="button" class="tab-btn" data-tab="consulta-clases" onclick="cambiarPestana('consulta-clases', this)">📅 Consulta de Clases</button>
         </div>
 
         <!-- SECCIÓN 1: FORMULARIO REGISTRO CLIENTE (RF-01) -->
@@ -196,9 +526,10 @@
 
         <!-- SECCIÓN 2: GESTIÓN DE CLIENTES (RF-02, RF-03) -->
         <div id="seccion-gestion-clientes" class="seccion-panel" style="margin-top: 18px; display: none;">
-            <h3 style="color: #1a2b4c; font-size: 17px; margin-bottom: 12px;">👥 Listado de Clientes Inscritos (Desliza para ver más)</h3>
+            <h3 style="color: #1a2b4c; font-size: 17px; margin-bottom: 12px;">👥 Listado de Clientes Inscritos</h3>
             
-            <div class="slider-horizontal">
+            <!-- Slider en PC -->
+            <div class="desktop-only-block slider-horizontal">
                 @forelse($clientes as $cli)
                     @php
                         $estaVencido = $cli->fecha_vencimiento && \Carbon\Carbon::parse($cli->fecha_vencimiento)->endOfDay()->isPast();
@@ -273,11 +604,94 @@
                     <p style="color: #666; padding: 20px;">No hay clientes registrados en la base de datos.</p>
                 @endforelse
             </div>
+
+            <!-- Acordeón resumido en Celular (ID, Estado, Plan/Clase, Fecha de vencimiento + Expandir) -->
+            <div class="mobile-only-list">
+                @forelse($clientes as $cli)
+                    @php
+                        $estaVencido = $cli->fecha_vencimiento && \Carbon\Carbon::parse($cli->fecha_vencimiento)->endOfDay()->isPast();
+                        $planCliente = $cli->nombre_plan ?? ($cli->nombre_clase ?? 'Plan asignado');
+                    @endphp
+                    <div class="acordeon-item" id="mov-cli-{{ $loop->index }}">
+                        <div class="acordeon-resumen">
+                            <div class="acordeon-principal">
+                                <div class="acordeon-fila-superior">
+                                    <span class="acordeon-id">ID: {{ $cli->id_Cliente }}</span>
+                                    <span class="badge-estado {{ $estaVencido ? 'badge-vencido' : 'badge-vigente' }}">
+                                        {{ $estaVencido ? 'Vencido' : 'Vigente' }}
+                                    </span>
+                                </div>
+                                <h3 class="acordeon-titulo">
+                                    <span class="sem-dot {{ $estaVencido ? 'dot-rojo' : 'dot-verde' }}"></span>
+                                    <span>{{ $planCliente }}</span>
+                                </h3>
+                                <p class="acordeon-sub">📅 Vence: <strong>{{ $cli->fecha_vencimiento ?? 'Sin fecha' }}</strong></p>
+                            </div>
+                            <button type="button" class="btn-expandir" onclick="alternarAcordeon('mov-cli-{{ $loop->index }}', this)">
+                                Expandir ▼
+                            </button>
+                        </div>
+                        <div class="acordeon-detalle">
+                            <form action="{{ route('recepcionista.actualizar_cliente') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="id_Cliente" value="{{ $cli->id_Cliente }}">
+
+                                <label style="font-size: 11px; font-weight: bold; color: #718096;">NOMBRE:</label>
+                                <input type="text" name="nombre" value="{{ $cli->nombre }}" required class="form-control" style="padding: 6px; font-size: 13px; margin-bottom: 8px; background: white;">
+
+                                <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                                    <div style="flex: 1;">
+                                        <label style="font-size: 11px; font-weight: bold; color: #718096;">EDAD:</label>
+                                        <input type="number" name="edad" value="{{ $cli->edad }}" required class="form-control" style="padding: 6px; font-size: 13px; background: white;">
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <label style="font-size: 11px; font-weight: bold; color: #718096;">TELÉFONO:</label>
+                                        <input type="text" name="numero" value="{{ $cli->numero }}" required class="form-control" style="padding: 6px; font-size: 13px; background: white;">
+                                    </div>
+                                </div>
+
+                                <label style="font-size: 11px; font-weight: bold; color: #718096;">MEMBRESÍA:</label>
+                                <select name="id_Membresia" class="form-control" style="padding: 6px; font-size: 13px; margin-bottom: 8px; background: white;">
+                                    @foreach($membresias as $m)
+                                        <option value="{{ $m->id_Membresia }}" {{ $cli->id_Membresia == $m->id_Membresia ? 'selected' : '' }}>
+                                            {{ $m->nombre_plan }}
+                                        </option>
+                                    @endforeach
+                                </select>
+
+                                <div style="margin-bottom: 10px;">
+                                    <label style="font-size: 11px; font-weight: bold; color: #4a5568;">NUEVA CONTRASEÑA (OPCIONAL, 10+ NÚMEROS)</label>
+                                    <input
+                                        type="password"
+                                        name="password"
+                                        pattern="[0-9]{10,}"
+                                        inputmode="numeric"
+                                        placeholder="Dejar vacío para mantener actual"
+                                        class="form-control"
+                                        style="padding: 6px; background: white;"
+                                    >
+                                </div>
+
+                                <div class="detalle-acciones">
+                                    <button type="submit" style="flex: 1; background: #1a2b4c; color: white; border: none; padding: 8px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px;">ACTUALIZAR</button>
+                            </form>
+                                    <form action="{{ route('recepcionista.eliminar_cliente') }}" method="POST" style="flex: 1;">
+                                        @csrf
+                                        <input type="hidden" name="id_cliente" value="{{ $cli->id_Cliente }}">
+                                        <button type="submit" onclick="return confirm('¿Estás seguro de eliminar al cliente {{ $cli->nombre }}?')" style="width: 100%; background: #dc3545; color: white; border: none; padding: 8px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px;">ELIMINAR</button>
+                                    </form>
+                                </div>
+                        </div>
+                    </div>
+                @empty
+                    <p style="color: #666; padding: 12px; background: white; border-radius: 8px;">No hay clientes registrados en la base de datos.</p>
+                @endforelse
+            </div>
         </div>
 
         <!-- SECCIÓN 3: CONTROL DE PAGOS (RF-05, RF-06, RF-07, RF-08) -->
         <div id="seccion-pagos" class="seccion-panel" style="margin-top: 18px; display: none;">
-            <!-- RF-05: Registrar Pago (Solo clientes con cuenta bloqueada / pago atrasado) -->
+            <!-- RF-05: Registrar Pago -->
             <div style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 3px 8px rgba(0,0,0,0.04);">
                 <h3 style="margin-top: 0; color: #1a2b4c; border-bottom: 2px solid #ff7f00; padding-bottom: 8px;">Registrar Pago de Cliente (Cuenta Bloqueada / Pago Atrasado)</h3>
                 <form action="{{ route('recepcionista.registrar_pago') }}" method="POST" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 14px; align-items: end;">
@@ -323,7 +737,7 @@
                 </form>
             </div>
 
-            <!-- RF-06, RF-07, RF-08: Consultar, Corregir y Anular Pagos (< 3 días y membresía > 3 días) -->
+            <!-- RF-06, RF-07, RF-08: Consultar, Corregir y Anular Pagos -->
             <div style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 3px 8px rgba(0,0,0,0.04); margin-top: 18px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 2px solid #ff7f00; padding-bottom: 8px;">
                     <h3 style="margin: 0; color: #1a2b4c;">Historial de Pagos</h3>
@@ -340,7 +754,8 @@
                     </form>
                 </div>
 
-                <div class="table-scroll-container">
+                <!-- Tabla en PC -->
+                <div class="desktop-only-block table-scroll-container">
                     <table>
                         <thead>
                             <tr>
@@ -403,12 +818,64 @@
                         </tbody>
                     </table>
                 </div>
+
+                <!-- Acordeón en Celular -->
+                <div class="mobile-only-list">
+                    @forelse($pagos as $p)
+                        @php
+                            $estaAnulado = \Illuminate\Support\Str::startsWith((string) $p->concepto, '[ANULADO]');
+                            $puedeEditar = (bool) ($p->puede_modificar_3dias ?? false);
+                        @endphp
+                        <div class="acordeon-item" id="mov-pag-{{ $loop->index }}">
+                            <div class="acordeon-resumen">
+                                <div class="acordeon-principal">
+                                    <div class="acordeon-fila-superior">
+                                        <span class="acordeon-id">ID: {{ $p->id_Pago }}</span>
+                                        <span class="badge-estado {{ $estaAnulado ? 'badge-vencido' : 'badge-vigente' }}">
+                                            ${{ number_format($p->monto, 2) }}
+                                        </span>
+                                    </div>
+                                    <h3 class="acordeon-titulo">
+                                        <span class="sem-dot {{ $estaAnulado ? 'dot-rojo' : 'dot-verde' }}"></span>
+                                        <span>{{ $p->concepto }}</span>
+                                    </h3>
+                                    <p class="acordeon-sub">📅 {{ $p->fecha_Pago }}</p>
+                                </div>
+                                <button type="button" class="btn-expandir" onclick="alternarAcordeon('mov-pag-{{ $loop->index }}', this)">
+                                    Expandir ▼
+                                </button>
+                            </div>
+                            <div class="acordeon-detalle">
+                                <p class="detalle-linea">👤 Cliente: <strong>{{ $p->nombre_cliente }}</strong> ({{ $p->id_Cliente }})</p>
+                                <p class="detalle-linea">📋 Recepcionista: <strong>{{ $p->id_Recepcionista }}</strong></p>
+                                @if($puedeEditar)
+                                    <div class="detalle-acciones">
+                                        <button type="button" onclick="abrirModalCorregirPago('{{ $p->id_Pago }}', '{{ addslashes($p->concepto) }}', '{{ $p->monto }}')" style="background: #1a2b4c; color: white; border: none; padding: 7px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">
+                                            Corregir
+                                        </button>
+                                        <form action="{{ route('recepcionista.anular_pago') }}" method="POST" onsubmit="return confirm('¿Deseas anular el pago {{ $p->id_Pago }}? La cuenta del cliente quedará bloqueada.')">
+                                            @csrf
+                                            <input type="hidden" name="id_Pago" value="{{ $p->id_Pago }}">
+                                            <button type="submit" style="background: #dc3545; color: white; border: none; padding: 7px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer;">
+                                                Anular
+                                            </button>
+                                        </form>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @empty
+                        <p style="padding: 16px; text-align: center; color: #718096; font-weight: bold; font-size: 13px;">
+                            💳 No hay pagos registrados para mostrar.
+                        </p>
+                    @endforelse
+                </div>
             </div>
         </div>
 
         <!-- SECCIÓN 4: CONTROL DE ASISTENCIAS (RF-09, RF-10) -->
         <div id="seccion-asistencias" class="seccion-panel" style="margin-top: 18px; display: none;">
-            <!-- RF-09: Registrar Asistencia (Solo clientes en día y hora de clase activa, fecha/hora automáticas) -->
+            <!-- RF-09: Registrar Asistencia -->
             <div style="background: white; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 3px 8px rgba(0,0,0,0.04);">
                 <h3 style="margin-top: 0; color: #1a2b4c; border-bottom: 2px solid #ff7f00; padding-bottom: 8px;">Registrar Asistencia a Clase (Hora y Fecha Automáticas)</h3>
                 <form action="{{ route('recepcionista.registrar_asistencia') }}" method="POST" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 14px; align-items: end;">
@@ -457,7 +924,8 @@
                     </form>
                 </div>
 
-                <div class="table-scroll-container">
+                <!-- Tabla en PC -->
+                <div class="desktop-only-block table-scroll-container">
                     <table>
                         <thead>
                             <tr>
@@ -495,6 +963,41 @@
                         </tbody>
                     </table>
                 </div>
+
+                <!-- Acordeón en Celular -->
+                <div class="mobile-only-list">
+                    @forelse($asistencias as $ast)
+                        @php $vig = $ast->estado_membresia === 'Vigente'; @endphp
+                        <div class="acordeon-item" id="mov-ast-{{ $loop->index }}">
+                            <div class="acordeon-resumen">
+                                <div class="acordeon-principal">
+                                    <div class="acordeon-fila-superior">
+                                        <span class="acordeon-id">ID: {{ $ast->id_Asistencia }}</span>
+                                        <span class="badge-estado {{ $vig ? 'badge-vigente' : 'badge-vencido' }}">
+                                            {{ $ast->estado_membresia }}
+                                        </span>
+                                    </div>
+                                    <h3 class="acordeon-titulo">
+                                        <span class="sem-dot {{ $vig ? 'dot-verde' : 'dot-rojo' }}"></span>
+                                        <span>{{ $ast->nombre_clase }}</span>
+                                    </h3>
+                                    <p class="acordeon-sub">🕒 {{ $ast->fecha_asistencia }} {{ $ast->hora_registro }}</p>
+                                </div>
+                                <button type="button" class="btn-expandir" onclick="alternarAcordeon('mov-ast-{{ $loop->index }}', this)">
+                                    Expandir ▼
+                                </button>
+                            </div>
+                            <div class="acordeon-detalle">
+                                <p class="detalle-linea">👤 Cliente: <strong>{{ $ast->nombre_cliente }}</strong> ({{ $ast->id_Cliente }})</p>
+                                <p class="detalle-linea">🕒 Horario de clase: <strong>{{ $ast->horario }}</strong></p>
+                            </div>
+                        </div>
+                    @empty
+                        <p style="padding: 16px; text-align: center; color: #718096; font-weight: bold; font-size: 13px;">
+                            📋 No hay asistencias registradas para mostrar.
+                        </p>
+                    @endforelse
+                </div>
             </div>
         </div>
 
@@ -504,7 +1007,7 @@
                 <input type="hidden" name="tab_activa" value="consulta-clases">
                 <h4 style="margin-top: 0; color: #ff7f00; font-size: 14px;">▼ CONSULTA DE DISPONIBILIDAD</h4>
                 <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-                    <div style="flex: 1; min-width: 240px;">
+                    <div style="flex: 1; min-width: 220px;">
                         <label style="font-size: 12px; color: #4a5568; font-weight: bold; display: block; margin-bottom: 5px;">ESPECIALIDAD / DISCIPLINA</label>
                         <select name="disciplina" onchange="this.form.submit()" class="form-control" style="background: #fff;">
                             <option value="Todas" {{ ($disciplinaFiltro == 'Todas') ? 'selected' : '' }}>Todas las Disciplinas</option>
@@ -520,14 +1023,15 @@
                             <option value="Entrenamiento Funcional" {{ ($disciplinaFiltro == 'Entrenamiento Funcional') ? 'selected' : '' }}>Entrenamiento Funcional</option>
                         </select>
                     </div>
-                    <div style="flex: 1; min-width: 240px;">
+                    <div style="flex: 1; min-width: 220px;">
                         <label style="font-size: 12px; color: #4a5568; font-weight: bold; display: block; margin-bottom: 5px;">FECHA DE CONSULTA</label>
                         <input type="date" name="fecha" value="{{ $fechaFiltro ?? date('Y-m-d') }}" onchange="this.form.submit()" class="form-control">
                     </div>
                 </div>
             </form>
 
-            <div style="margin-top: 20px;">
+            <!-- Slider en PC -->
+            <div class="desktop-only-block" style="margin-top: 20px;">
                 <h3 style="color: #1a2b4c; font-size: 17px; margin-bottom: 12px;">📅 Clases Impartidas (Desliza para ver más)</h3>
                 
                 <div class="slider-horizontal">
@@ -558,6 +1062,42 @@
                     @endforelse
                 </div>
             </div>
+
+            <!-- Acordeón en Celular (igual que en clientes) -->
+            <div class="mobile-only-list">
+                @forelse($clases as $clase)
+                    <div class="acordeon-item" id="mov-clases-{{ $loop->index }}">
+                        <div class="acordeon-resumen">
+                            <div class="acordeon-principal">
+                                <h3 class="acordeon-titulo">
+                                    <span class="sem-dot {{ $clase->esta_llena ? 'dot-rojo' : 'dot-verde' }}"></span>
+                                    <span>{{ $clase->nombre }}</span>
+                                </h3>
+                                <p class="acordeon-sub">🕒 {{ $clase->horario }}</p>
+                            </div>
+                            <button type="button" class="btn-expandir" onclick="alternarAcordeon('mov-clases-{{ $loop->index }}', this)">
+                                Expandir ▼
+                            </button>
+                        </div>
+                        <div class="acordeon-detalle">
+                            <p class="detalle-linea">🏷️ Especialidad: <strong>{{ $clase->especialidad }}</strong></p>
+                            <p class="detalle-linea">👨‍🏫 Instructor: <strong>{{ $clase->nombre_instructor }}</strong></p>
+                            <p class="detalle-linea">📅 Días: <strong>{{ $clase->dias_semana }}</strong></p>
+                            <p class="detalle-linea">🏢 Salón: <strong>{{ $clase->salon }}</strong></p>
+                            <p class="detalle-linea">👥 Ocupación: <strong>{{ $clase->inscritos_actuales }} / {{ $clase->cupo_maximo }}</strong></p>
+                            <div class="detalle-acciones">
+                                @if($clase->esta_llena)
+                                    <span style="background: #fce8e6; color: #c5221f; padding: 6px 10px; border-radius: 6px; font-weight: bold; font-size: 12px;">⚠️ CLASE LLENA</span>
+                                @else
+                                    <span style="background: #e6f4ea; color: #137333; padding: 6px 10px; border-radius: 6px; font-weight: bold; font-size: 12px;">✅ DISPONIBLE</span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <p style="color: #666; padding: 12px; background: white; border-radius: 8px;">No hay clases programadas para esta disciplina o fecha.</p>
+                @endforelse
+            </div>
         </div>
     </div>
 
@@ -587,7 +1127,54 @@
     <script>
         const clasesPorClienteAsistencia = @json($clasesPorClienteAsistencia ?? []);
 
+        function abrirMenuLateral() {
+            document.getElementById('sideDrawer').classList.add('abierto');
+            document.getElementById('drawerBackdrop').classList.add('abierto');
+        }
+
+        function cerrarMenuLateral() {
+            document.getElementById('sideDrawer').classList.remove('abierto');
+            document.getElementById('drawerBackdrop').classList.remove('abierto');
+        }
+
+        function colapsarTodosLosAcordeones(exceptoId = null) {
+            document.querySelectorAll('.acordeon-item').forEach(item => {
+                if (item.id !== exceptoId) {
+                    item.classList.remove('expandido');
+                    const btn = item.querySelector('.btn-expandir');
+                    if (btn) {
+                        btn.classList.remove('abierto');
+                        btn.textContent = 'Expandir ▼';
+                    }
+                }
+            });
+        }
+
+        function alternarAcordeon(itemId, boton) {
+            const item = document.getElementById(itemId);
+            if (!item) return;
+
+            const yaAbierto = item.classList.contains('expandido');
+            colapsarTodosLosAcordeones(yaAbierto ? null : itemId);
+
+            if (!yaAbierto) {
+                item.classList.add('expandido');
+                if (boton) {
+                    boton.classList.add('abierto');
+                    boton.textContent = 'Ocultar ▲';
+                }
+            } else {
+                item.classList.remove('expandido');
+                if (boton) {
+                    boton.classList.remove('abierto');
+                    boton.textContent = 'Expandir ▼';
+                }
+            }
+        }
+
         function cambiarPestana(seccionId, boton) {
+            colapsarTodosLosAcordeones(null);
+
             document.querySelectorAll('.seccion-panel').forEach(panel => {
                 panel.style.display = 'none';
             });
@@ -596,10 +1183,20 @@
                 target.style.display = 'block';
             }
             
-            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-btn, .drawer-item-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.tab === seccionId) {
+                    btn.classList.add('active');
+                }
+            });
             if (boton) {
                 boton.classList.add('active');
             }
+        }
+
+        function seleccionarModuloMovil(seccionId) {
+            cambiarPestana(seccionId);
+            cerrarMenuLateral();
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -608,7 +1205,7 @@
             if (urlParams.has('disciplina') || urlParams.has('fecha')) {
                 tabActiva = 'consulta-clases';
             }
-            const btnTarget = document.querySelector(".tab-btn[onclick*='" + tabActiva + "']");
+            const btnTarget = document.querySelector(".tab-btn[data-tab='" + tabActiva + "']");
             cambiarPestana(tabActiva, btnTarget);
         });
 
@@ -645,7 +1242,6 @@
             const lblMinimo = document.getElementById('lbl_minimo_pago');
 
             if (esCambio) {
-                // Deja solo la opción "Cambio de membresía" especificando cuál es
                 selOperacion.innerHTML = `<option value="CAMBIO_MEMBRESIA" selected>Cambio de membresía: ${nombrePlanActual} ($${costoPlanActual.toFixed(2)})</option>`;
                 inputMonto.min = costoPlanActual.toFixed(2);
                 inputMonto.value = costoPlanActual.toFixed(2);
@@ -654,7 +1250,6 @@
                 return;
             }
 
-            // Si no es cambio de membresía, restaura las opciones normales
             const opcionesBase = [
                 `<option value="REACTIVAR" selected>Reactivación de membresía (${nombrePlanActual})</option>`,
                 @foreach($membresias as $m)

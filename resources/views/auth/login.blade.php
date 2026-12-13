@@ -6,6 +6,13 @@
     <title>ActivaFit - Iniciar Sesión</title>
     <link rel="stylesheet" href="{{ asset('css/estilos1.css') }}">
     <style>
+        html, body {
+            zoom: 1;
+            transform: none;
+            width: 100%;
+            max-width: 100vw;
+            box-sizing: border-box;
+        }
         body {
             background-color: #1a1a1a;
             background-size: cover;
@@ -14,8 +21,10 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            min-height: 100vh;
+            min-height: 100dvh;
             margin: 0;
+            padding: 20px;
         }
         .login-card {
             background: rgba(26, 43, 76, 0.95);
@@ -24,8 +33,11 @@
             box-shadow: 0 10px 30px rgba(0,0,0,0.5);
             width: 100%;
             max-width: 400px;
+            min-width: 0;
             color: white;
             border: 1px solid rgba(255,255,255,0.1);
+            box-sizing: border-box;
+            margin: auto;
         }
         .form-group {
             margin-bottom: 20px;
@@ -51,9 +63,34 @@
             font-size: 16px;
             cursor: pointer;
             transition: background 0.2s;
+            box-sizing: border-box;
         }
         .btn-submit:hover {
             background: #e06d00;
+        }
+
+        /* =========================================================
+           VENTANA FIJA Y CENTRADO EN CELULAR (pantallas <= 768px)
+           ========================================================= */
+        @media (max-width: 768px) {
+            html, body {
+                height: 100vh;
+                height: 100dvh;
+                max-height: 100dvh;
+                overflow: hidden;
+            }
+            body {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                padding: 20px;
+            }
+            .login-card {
+                width: 100%;
+                max-width: 400px;
+                padding: 40px;
+                margin: auto;
+            }
         }
     </style>
 </head>

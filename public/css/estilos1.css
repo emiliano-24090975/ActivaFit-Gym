@@ -60,3 +60,23 @@
     width: 5rem;
     font-size: 1.5rem;
 }
+
+/* Adaptación solo para celulares (PC se mantiene igual) */
+@media (max-width: 768px) {
+    .body-portada {
+        display: block;
+        min-height: 100vh;
+        width: 100%;
+        overflow-x: hidden;
+        align-items: stretch;
+        justify-content: flex-start;
+    }
+
+    .cuadInfo {
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: none;
+        box-sizing: border-box;
+    }
+}

@@ -9,6 +9,92 @@ use Carbon\Carbon;
 
 class RecepcionistaController extends Controller
 {
+
+    private function generarIdPago(): string
+    {
+        $ultimoId = DB::table('Pago')
+            ->where('id_Pago', 'like', 'PAG-%')
+            ->orderByDesc('id_Pago')
+            ->lockForUpdate()
+            ->value('id_Pago');
+
+        $siguiente = 1;
+        if ($ultimoId && preg_match('/^PAG-(\d+)$/', trim($ultimoId), $coincidencias)) {
+            $siguiente = ((int) $coincidencias[1]) + 1;
+        }
+
+        // CHAR(8): 'PAG-' (4 chars) + 4 dígitos = 8 caracteres exactos
+        return 'PAG-' . str_pad((string) $siguiente, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function inscribirCliente(Request $request)
+    {
+        $request->validate([
+            'nombre'       => 'required|string|max:120',
+            'id_Membresia' => 'required',
+            // Ajusta estos campos si tu formulario envía monto o id_Recepcionista explícitos
+            'monto'        => 'nullable|numeric|min:0.01',
+        ]);
+
+        try {
+            $resultado = DB::transaction(function () use ($request) {
+                // 1. Obtener datos de la membresía (costo y nombre del plan)
+                $membresia = DB::table('Membresia')
+                    ->where('id_Membresia', $request->input('id_Membresia'))
+                    ->first();
+
+                if (!$membresia) {
+                    throw new \RuntimeException('La membresía seleccionada no existe.');
+                }
+
+                // 2. Obtener id_Recepcionista desde sesión o request
+                $idRecepcionista = $request->input('id_Recepcionista')
+                    ?? session('id_Recepcionista')
+                    ?? auth()->user()->id_Recepcionista
+                    ?? 'REC-01';
+
+                // 3. Crear el cliente (ajusta los nombres de columnas a tu tabla Cliente)
+                $idCliente = $request->input('id_Cliente'); // si ya lo generas antes, úsalo aquí
+
+                // Ejemplo si insertas en Cliente:
+                // DB::table('Cliente')->insert([...]);
+
+                // 4. Calcular monto y concepto del pago
+                $montoPago = $request->filled('monto')
+                    ? round((float) $request->input('monto'), 2)
+                    : round((float) ($membresia->costo ?? 0), 2);
+
+                $nombrePlan = $membresia->nombre_plan ?? ('Membresía ' . $membresia->id_Membresia);
+                $concepto   = 'Inscripción / Membresía: ' . $nombrePlan;
+
+                // 5. Generar id_Pago válido para CHECK(LEFT(id_Pago, 4) = 'PAG-') y CHAR(8)
+                $idPago = $this->generarIdPago();
+
+                DB::table('Pago')->insert([
+                    'id_Pago'          => $idPago,
+                    'monto'            => $montoPago,
+                    'fecha_Pago'       => now()->format('Y-m-d H:i:s'),
+                    'concepto'         => mb_substr($concepto, 0, 100),
+                    'id_Cliente'       => $idCliente,
+                    'id_Recepcionista' => $idRecepcionista,
+                ]);
+
+                return [
+                    'id_Cliente' => $idCliente,
+                    'id_Pago'    => $idPago,
+                    'monto'      => $montoPago,
+                ];
+            });
+
+            return back()->with(
+                'success',
+                "Cliente inscrito correctamente. Pago registrado: {$resultado['id_Pago']} por $" . number_format($resultado['monto'], 2)
+            );
+        } catch (\Throwable $e) {
+            return back()->withErrors(['error' => $e->getMessage() ?: 'No se pudo inscribir al cliente ni registrar el pago.']);
+        }
+    }
+
     private function ahoraLocal(): Carbon
     {
         date_default_timezone_set('America/Mexico_City');
